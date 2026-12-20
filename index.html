@@ -138,27 +138,159 @@
   .chat-input-row input { flex: 1; }
   .chat-input-row button { margin-top: 0; padding: 10px 22px; }
 
-  /* Photo picker */
-  .photo-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
-  .slot {
-    position: relative; aspect-ratio: 1; overflow: hidden;
-    cursor: pointer; background: #f0e6d2;
-    border: 3px solid #e8d5b7; border-radius: 12px;
-    transition: transform .15s, border-color .15s;
+  /* 360 Camera & Halftone Studio */
+  .camera-studio {
+    background: #2b2d42; padding: 16px; border-radius: 18px;
+    border: 3px solid #f2cc8f;
+    box-shadow: 0 10px 28px rgba(43,45,66,0.22);
+    margin: 16px 0; color: #f4f1de;
   }
-  .slot:hover { transform: scale(1.03); border-color: #f2cc8f; }
-  .slot .placeholder {
-    position: absolute; inset: 0; display: flex; align-items: center;
-    justify-content: center; text-align: center;
-    font-size: 12px; color: #8a7960; padding: 6px; font-weight: 600;
+  .camera-viewport-wrap {
+    position: relative; width: 100%; aspect-ratio: 3 / 2;
+    background: #1a1b26; border-radius: 12px; overflow: hidden;
+    cursor: grab; user-select: none; touch-action: none;
+    border: 2px solid #4a4e69;
   }
-  .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .slot.selected { border-color: #81b29a; border-width: 4px; box-shadow: 0 0 0 4px rgba(129,178,154,0.25); }
-  .slot.selected::after {
-    content: "✓"; position: absolute; top: 6px; right: 6px;
-    background: #81b29a; color: #fff; width: 28px; height: 28px;
-    border-radius: 50%; text-align: center; line-height: 28px;
-    font-weight: 700; z-index: 5; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  .camera-viewport-wrap:active { cursor: grabbing; }
+  #pano-canvas {
+    width: 100%; height: 100%; display: block;
+  }
+  .camera-hud {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 14px;
+  }
+  .camera-hud-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.6px;
+  }
+  .hud-pill {
+    background: rgba(26,27,38,0.72); color: #f2cc8f;
+    padding: 4px 11px; border-radius: 999px;
+    border: 1px solid rgba(242,204,143,0.45);
+    backdrop-filter: blur(4px);
+  }
+  .hud-pill.rec::before {
+    content: "● "; color: #e07a5f;
+  }
+  .camera-reticle {
+    position: absolute; inset: 16px; pointer-events: none;
+  }
+  .camera-reticle .corner {
+    position: absolute; width: 24px; height: 24px;
+    border-color: rgba(255,253,247,0.85); border-style: solid;
+  }
+  .corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; }
+  .corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; }
+  .corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+  .corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+  .camera-grid {
+    position: absolute; inset: 16px; pointer-events: none;
+    border: 1px dashed rgba(255,255,255,0.22);
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px);
+    background-size: 33.333% 33.333%;
+  }
+  .camera-flash {
+    position: absolute; inset: 0; background: #fff; opacity: 0;
+    pointer-events: none; transition: opacity 0.35s ease-out;
+    z-index: 8;
+  }
+  .camera-flash.active { opacity: 0.95; transition: none; }
+  .camera-overlay-msg {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(26,27,38,0.85); color: #f4f1de; padding: 20px; z-index: 10;
+  }
+  .camera-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: 14px;
+  }
+  .cam-nav-group {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .cam-btn {
+    background: #3d405b; color: #f4f1de; border: 1px solid rgba(242,204,143,0.4);
+    padding: 8px 14px; font-size: 14px; border-radius: 10px;
+    margin-top: 0; box-shadow: none;
+  }
+  .cam-btn:hover:not(:disabled) { background: #4f5375; transform: none; box-shadow: none; }
+  .cam-zoom-wrap {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.08); padding: 6px 12px; border-radius: 999px;
+    font-size: 13px; color: #f2cc8f; font-weight: 600;
+  }
+  .cam-zoom-wrap input[type=range] {
+    width: 110px; accent-color: #e07a5f; cursor: pointer;
+  }
+  .btn-shutter {
+    background: linear-gradient(135deg, #e07a5f, #b8563a);
+    color: #fff; font-size: 16px; padding: 12px 26px;
+    border-radius: 999px; margin-top: 0;
+    border: 2px solid #fffdf7;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  }
+  .btn-shutter:hover:not(:disabled) { background: linear-gradient(135deg, #e98a70, #c96850); }
+  .camera-hint {
+    font-size: 12px; color: #cfd2e3; margin: 10px 0 0; text-align: center;
+  }
+
+  /* Filmstrip of captured halftone photos */
+  .filmstrip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 16px 0 8px;
+  }
+  .captured-slot {
+    background: #fffdf7; border: 2px dashed #d8c3a5; border-radius: 14px;
+    padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    min-height: 190px; position: relative;
+  }
+  .captured-slot.filled {
+    border-style: solid; border-color: #81b29a;
+    box-shadow: 0 4px 12px rgba(61,64,91,0.08);
+  }
+  .captured-slot .slot-empty {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; color: #a08c5c;
+    font-size: 13px; font-weight: 600; padding: 12px;
+  }
+  .captured-slot .slot-preview {
+    position: relative; width: 100%; aspect-ratio: 3 / 2;
+    border: 2px solid #2b2b2b; background: #faf5e8; overflow: hidden;
+  }
+  .captured-slot .slot-preview img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .captured-slot .btn-del-photo {
+    position: absolute; top: 6px; right: 6px; z-index: 6;
+    background: rgba(184,86,58,0.92); color: #fff;
+    width: 26px; height: 26px; padding: 0; margin: 0;
+    border-radius: 50%; font-size: 13px; line-height: 26px;
+    text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+  .captured-slot .caption-input {
+    padding: 7px 10px; font-size: 13px; border-radius: 8px;
+    border: 1px solid #e8d5b7; background: #fff;
+  }
+
+  /* Pure CSS halftone fallback (only triggered if file:// blocks canvas getImageData) */
+  .halftone-fallback {
+    position: relative; width: 100%; aspect-ratio: 3 / 2;
+    overflow: hidden; background: #faf5e8;
+    filter: grayscale(1) contrast(14);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .halftone-fallback canvas {
+    width: 100%; height: 100%; display: block;
+    filter: contrast(1.15) brightness(1.04);
+  }
+  .halftone-fallback::after {
+    content: ""; position: absolute; left: -30%; top: -30%;
+    width: 160%; height: 160%; pointer-events: none;
+    background-image: radial-gradient(circle, #000 0%, #fff 76%);
+    background-size: 6px 6px;
+    transform: rotate(45deg);
+    mix-blend-mode: hard-light;
   }
 
   /* Article form */
@@ -192,7 +324,7 @@
     font-weight: 700; color: #b8563a; font-family: Georgia, serif;
   }
   .newspaper-photo { break-inside: avoid; margin: 12px 0; border: 3px solid #2b2b2b; padding: 4px; background: #fff; }
-  .newspaper-photo img { width: 100%; display: block; }
+  .newspaper-photo img { width: 100%; display: block; image-rendering: auto; }
   .newspaper-photo .caption { font-size: 11px; font-style: italic; text-align: center; padding-top: 5px; color: #333; }
   .newspaper-byline {
     text-align: right; font-style: italic; margin-top: 20px;
@@ -212,7 +344,7 @@
 
   @media (max-width: 700px) {
     .newspaper-body { column-count: 1; }
-    .photo-picker { grid-template-columns: repeat(2, 1fr); }
+    .filmstrip { grid-template-columns: 1fr; }
     .newspaper-masthead h1 { font-size: 28px; letter-spacing: 3px; }
     .newspaper-headline { font-size: 24px; }
     h1 { font-size: 24px; }
@@ -325,11 +457,57 @@
       <span class="active">4 · Krant</span>
     </div>
     <h1>Stap 4 – Schrijf je krantenartikel</h1>
-    <p>Je hebt Jozef van Arimathea geïnterviewd. Nu schrijf je een krantenartikel over de begrafenis van Jezus. Kies drie foto's en schrijf je stuk.</p>
+    <p>Je hebt Jozef van Arimathea geïnterviewd. Nu schrijf je een krantenartikel over de begrafenis van Jezus. Kijk 360° rond door het lijdensverhaal, maak drie persfoto's (in ouderwetse krantendruk!) en schrijf je stuk.</p>
 
-    <h2>1. Kies drie foto's uit de reportage</h2>
-    <div class="photo-picker" id="photo-picker"></div>
-    <p id="photo-count" style="font-style: italic; color: #b8563a; font-weight: 700;">0 van 3 foto's gekozen</p>
+    <h2>1. Fotografeer drie scènes in 360°</h2>
+    <div class="camera-studio" id="camera-studio">
+      <div class="camera-viewport-wrap" id="camera-viewport">
+        <canvas id="pano-canvas" width="900" height="600"></canvas>
+        <div class="camera-grid"></div>
+        <div class="camera-reticle">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+        </div>
+        <div class="camera-hud">
+          <div class="camera-hud-top">
+            <span class="hud-pill rec" id="pano-hud-angle">360° · 0°</span>
+            <span class="hud-pill" id="pano-hud-scene">Lijdensverhaal</span>
+            <span class="hud-pill" id="pano-hud-zoom">ZOOM 1.6×</span>
+          </div>
+          <div></div>
+        </div>
+        <div class="camera-flash" id="camera-flash"></div>
+        <div class="camera-overlay-msg" id="pano-loading">
+          <div>360° lijdensverhaal laden...</div>
+        </div>
+        <div class="camera-overlay-msg" id="pano-error" style="display:none;">
+          <div style="margin-bottom:10px;">Kan <strong>lijdensverhaal.jpeg</strong> niet automatisch laden.<br>Zorg dat <code>lijdensverhaal.jpeg</code> in dezelfde map staat, of kies de afbeelding hieronder:</div>
+          <input type="file" id="pano-file-fallback" accept="image/*" style="max-width:260px;background:#fff;color:#3d405b;padding:6px;border-radius:8px;">
+        </div>
+      </div>
+
+      <div class="camera-controls">
+        <div class="cam-nav-group">
+          <button type="button" class="cam-btn" id="btn-pan-left" title="Draai links">◀</button>
+          <button type="button" class="cam-btn" id="btn-pan-right" title="Draai rechts">▶</button>
+          <button type="button" class="cam-btn" id="btn-tilt-up" title="Kijk omhoog">▲</button>
+          <button type="button" class="cam-btn" id="btn-tilt-down" title="Kijk omlaag">▼</button>
+        </div>
+        <div class="cam-zoom-wrap">
+          <span>Zoom</span>
+          <button type="button" class="cam-btn" id="btn-zoom-out" style="padding:3px 10px;">−</button>
+          <input type="range" id="zoom-slider" min="1.0" max="3.5" step="0.05" value="1.6">
+          <button type="button" class="cam-btn" id="btn-zoom-in" style="padding:3px 10px;">+</button>
+        </div>
+        <button type="button" class="btn-shutter" id="btn-snap-photo">📸 Maak foto</button>
+      </div>
+      <p class="camera-hint">Sleep door het 360°-beeld (of gebruik de pijlen) en zoom in op jouw scène. Je foto wordt automatisch gedrukt in ouderwets kranten-raster (zwart/wit met bolletjes).</p>
+    </div>
+
+    <div class="filmstrip" id="photo-filmstrip"></div>
+    <p id="photo-count" style="font-style: italic; color: #b8563a; font-weight: 700;">0 van 3 foto's gemaakt</p>
 
     <h2>2. Schrijf je artikel</h2>
     <div class="article-form">
@@ -399,13 +577,50 @@ function playTypeSound() {
   } catch(e) {}
 }
 
+function playShutterSound() {
+  ensureAudio();
+  if (!audioCtx) return;
+  try {
+    const now = audioCtx.currentTime;
+    const bufSize = Math.floor(audioCtx.sampleRate * 0.06);
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start(now);
+
+    const osc = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now + 0.035);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.085);
+    og.gain.setValueAtTime(0.14, now + 0.035);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(og); og.connect(audioCtx.destination);
+    osc.start(now + 0.035);
+    osc.stop(now + 0.095);
+  } catch(e) {}
+}
+
 /* ==================== NAVIGATIE ==================== */
 function goTo(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(screenId).classList.add('active');
   window.scrollTo(0, 0);
   if (screenId === 'screen-chat' && !state.chat.started) startChat();
-  if (screenId === 'screen-newspaper') renderPhotoPicker();
+  if (screenId === 'screen-newspaper') initCameraStudio();
 }
 
 /* ==================== LOGIN ==================== */
@@ -841,55 +1056,562 @@ function handleChatSend() {
 chatSend.addEventListener('click', handleChatSend);
 chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleChatSend(); });
 
-/* ==================== KRANTENARTIKEL ==================== */
-const photos = [
-  { file: 'foto1.jpg', label: 'Jezus aan het kruis' },
-  { file: 'foto2.jpg', label: 'Het donker en het voorhangsel' },
-  { file: 'foto3.jpg', label: 'De soldaat met de speer' },
-  { file: 'foto4.jpg', label: 'Jozef bij Pilatus' },
-  { file: 'foto5.jpg', label: 'Nicodemus met specerijen' },
-  { file: 'foto6.jpg', label: 'Jozef en Nicodemus dragen Jezus' },
-  { file: 'foto7.jpg', label: 'Het rotsgraf met de steen' },
-  { file: 'foto8.jpg', label: 'De vrouwen bij het graf' }
-];
+/* ==================== KRANTENARTIKEL & 360° HALFTONE CAMERA ==================== */
+const panoState = {
+  initialized: false,
+  loaded: false,
+  img: null,
+  seamlessCanvas: null,
+  seamlessW: 0,
+  imgH: 0,
+  panNorm: 0.86,     // start near kruisweg / Golgotha / graf (0..1 = 0..360 graden)
+  tiltNorm: 0.55,    // verticale positie (0..1)
+  zoom: 1.6,         // 1.0 .. 3.5
+  velX: 0,
+  hoverX: 0,
+  parallax: 0,
+  dragging: false,
+  lastPointerX: 0,
+  lastPointerY: 0,
+  holdPan: 0,
+  holdTilt: 0,
+  rafId: null,
+  clouds: [],
+  motes: []
+};
 
-function renderPhotoPicker() {
-  const wrap = document.getElementById('photo-picker');
-  wrap.innerHTML = '';
-  photos.forEach((p, i) => {
-    const slot = document.createElement('div');
-    slot.className = 'slot';
-    slot.dataset.file = p.file;
-    slot.dataset.label = p.label;
-    slot.innerHTML = `
-      <div class="placeholder">Foto ${i+1}<br>${escapeHtml(p.label)}</div>
-      <img src="${p.file}" alt="${escapeHtml(p.label)}" onerror="this.remove()">`;
-    slot.addEventListener('click', () => togglePhoto(slot));
-    wrap.appendChild(slot);
-  });
-  updatePhotoCount();
+function initAtmosphereLayers() {
+  panoState.clouds = [];
+  for (let i = 0; i < 14; i++) {
+    panoState.clouds.push({
+      u: i / 14 + Math.random() * 0.05,
+      v: 0.04 + Math.random() * 0.16,
+      rx: 0.07 + Math.random() * 0.08,
+      ry: 0.025 + Math.random() * 0.03,
+      alpha: 0.08 + Math.random() * 0.10
+    });
+  }
+  panoState.motes = [];
+  for (let i = 0; i < 28; i++) {
+    panoState.motes.push({
+      u: Math.random(),
+      v: 0.35 + Math.random() * 0.62,
+      r: 1.2 + Math.random() * 2.4,
+      alpha: 0.12 + Math.random() * 0.24,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
 }
 
-function togglePhoto(slot) {
-  const file = slot.dataset.file;
-  const idx = state.selectedPhotos.indexOf(file);
-  if (idx >= 0) {
-    state.selectedPhotos.splice(idx, 1);
-    slot.classList.remove('selected');
+function buildSeamlessPanorama(img) {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const blendW = Math.max(20, Math.round(w * 0.05));
+  const seamlessW = w - blendW;
+
+  const sc = document.createElement('canvas');
+  sc.width = seamlessW;
+  sc.height = h;
+  const sctx = sc.getContext('2d');
+  sctx.drawImage(img, 0, 0, seamlessW, h, 0, 0, seamlessW, h);
+
+  // Naadloze 360°-overvloeiing tussen rechter- en linkerrand (zonder getImageData)
+  const feather = document.createElement('canvas');
+  feather.width = blendW;
+  feather.height = h;
+  const fctx = feather.getContext('2d');
+  fctx.drawImage(img, seamlessW, 0, blendW, h, 0, 0, blendW, h);
+  fctx.globalCompositeOperation = 'destination-in';
+  const grad = fctx.createLinearGradient(0, 0, blendW, 0);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  fctx.fillStyle = grad;
+  fctx.fillRect(0, 0, blendW, h);
+
+  sctx.drawImage(feather, 0, 0);
+
+  panoState.seamlessCanvas = sc;
+  panoState.seamlessW = seamlessW;
+  panoState.imgH = h;
+  panoState.loaded = true;
+}
+
+function getSceneLabelForNorm(norm) {
+  const n = ((norm % 1) + 1) % 1;
+  if (n < 0.16) return 'Het Laatste Avondmaal';
+  if (n < 0.34) return 'Getsemane en de arrestatie';
+  if (n < 0.60) return 'Jezus voor Pilatus';
+  if (n < 0.76) return 'De kruisweg naar Golgotha';
+  if (n < 0.88) return 'De kruisiging op Golgotha';
+  return 'De begrafenis in het nieuwe graf';
+}
+
+function getCropRect() {
+  const canvas = document.getElementById('pano-canvas');
+  const viewRatio = canvas.width / canvas.height;
+  const cropH = Math.min(panoState.imgH, panoState.imgH / panoState.zoom);
+  const cropW = Math.min(panoState.seamlessW * 0.96, cropH * viewRatio);
+  const maxCropY = Math.max(0, panoState.imgH - cropH);
+  const cropY = panoState.tiltNorm * maxCropY;
+  const centerX = (((panoState.panNorm % 1) + 1) % 1) * panoState.seamlessW;
+  const cropX = centerX - cropW / 2;
+  return { cropX, cropY, cropW, cropH, centerNorm: ((panoState.panNorm % 1) + 1) % 1 };
+}
+
+function drawWrappedStrip(ctx, srcX, srcY, srcW, srcH, dstY, viewW, dstH) {
+  const sw = panoState.seamlessW;
+  const sc = panoState.seamlessCanvas;
+  const wrappedX = ((srcX % sw) + sw) % sw;
+
+  if (wrappedX + srcW <= sw) {
+    ctx.drawImage(sc, wrappedX, srcY, srcW, srcH, 0, dstY, viewW, dstH);
   } else {
-    if (state.selectedPhotos.length >= 3) {
-      alert('Je mag maar drie foto\'s kiezen. Klik eerst op een gekozen foto om die los te maken.');
-      return;
-    }
-    state.selectedPhotos.push(file);
-    slot.classList.add('selected');
+    const part1W = sw - wrappedX;
+    const part1DstW = viewW * (part1W / srcW);
+    ctx.drawImage(sc, wrappedX, srcY, part1W, srcH, 0, dstY, part1DstW + 0.8, dstH);
+    ctx.drawImage(sc, 0, srcY, srcW - part1W, srcH, part1DstW, dstY, viewW - part1DstW, dstH);
   }
+}
+
+function renderPanoFrame(timeMs) {
+  if (!panoState.loaded) return;
+  const canvas = document.getElementById('pano-canvas');
+  const ctx = canvas.getContext('2d');
+  const viewW = canvas.width;
+  const viewH = canvas.height;
+
+  // Continue knopbeweging
+  if (panoState.holdPan !== 0) {
+    const step = panoState.holdPan * 0.0045 / Math.sqrt(panoState.zoom);
+    panoState.panNorm = (((panoState.panNorm + step) % 1) + 1) % 1;
+    panoState.velX = step;
+  }
+  if (panoState.holdTilt !== 0) {
+    panoState.tiltNorm = Math.max(0, Math.min(1, panoState.tiltNorm + panoState.holdTilt * 0.015));
+  }
+
+  // Diepte-parallax: achtergrond beweegt trager dan voorgrond
+  const targetParallax = Math.max(-0.045, Math.min(0.045, panoState.velX * 2.8 + panoState.hoverX * 0.025));
+  panoState.parallax += (targetParallax - panoState.parallax) * 0.16;
+  panoState.velX *= 0.88;
+
+  const { cropX, cropY, cropW, cropH, centerNorm } = getCropRect();
+  ctx.clearRect(0, 0, viewW, viewH);
+
+  // Horizontale stroken met geleidelijk diepte-parallax (top = achtergrond trager, onder = voorgrond sneller)
+  const strips = 42;
+  const dstStripH = viewH / strips;
+  const srcStripH = cropH / strips;
+
+  for (let i = 0; i < strips; i++) {
+    const yFrac = (i + 0.5) / strips;
+    const depthFactor = yFrac - 0.42; // negatief bovenin (lucht/horizon), positief onderin (voorgrond)
+    const stripShiftPx = depthFactor * panoState.parallax * panoState.seamlessW / panoState.zoom;
+    const srcY = Math.min(panoState.imgH - 1, Math.max(0, cropY + i * srcStripH));
+    const safeSrcH = Math.min(srcStripH + 0.6, panoState.imgH - srcY);
+    drawWrappedStrip(
+      ctx,
+      cropX + stripShiftPx,
+      srcY,
+      cropW,
+      safeSrcH,
+      i * dstStripH,
+      viewW,
+      dstStripH + 0.8
+    );
+  }
+
+  // Trage verre wolkenlaag in de bovenlucht (0.35x draaisnelheid)
+  const bgNorm = ((centerNorm * 0.35) + (timeMs * 0.000006)) % 1;
+  ctx.save();
+  for (const cl of panoState.clouds) {
+    let du = cl.u - bgNorm;
+    du = ((du + 1.5) % 1) - 0.5;
+    const screenX = (0.5 + du * panoState.zoom * 1.35) * viewW;
+    const screenY = (cl.v - panoState.tiltNorm * 0.06) * viewH;
+    if (screenX > -180 && screenX < viewW + 180 && screenY > -60 && screenY < viewH * 0.36) {
+      const rx = cl.rx * viewW * (0.7 + panoState.zoom * 0.2);
+      const ry = cl.ry * viewH;
+      const g = ctx.createRadialGradient(screenX, screenY, 2, screenX, screenY, rx);
+      g.addColorStop(0, `rgba(255, 248, 232, ${cl.alpha})`);
+      g.addColorStop(1, 'rgba(255, 248, 232, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(screenX, screenY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Snelle voorgrond-lichtstofjes (1.45x draaisnelheid voor extra 360°-dieptegevoel)
+  const fgNorm = (centerNorm * 1.45) % 1;
+  ctx.save();
+  for (const m of panoState.motes) {
+    let du = m.u - fgNorm;
+    du = ((du + 1.5) % 1) - 0.5;
+    const screenX = (0.5 + du * panoState.zoom * 1.8) * viewW;
+    const bob = Math.sin(timeMs * 0.0014 + m.phase) * 8;
+    const screenY = m.v * viewH + bob;
+    if (screenX >= -10 && screenX <= viewW + 10) {
+      ctx.fillStyle = `rgba(255, 243, 208, ${m.alpha})`;
+      ctx.beginPath();
+      ctx.arc(screenX, screenY, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Subtiele lens-vignettering voor camera-zoeker gevoel
+  const vig = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.34, viewW / 2, viewH / 2, viewW * 0.65);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(18,16,14,0.30)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  // HUD bijwerken
+  const deg = Math.round(centerNorm * 360) % 360;
+  document.getElementById('pano-hud-angle').textContent = `360° · ${deg}°`;
+  document.getElementById('pano-hud-scene').textContent = getSceneLabelForNorm(centerNorm);
+  document.getElementById('pano-hud-zoom').textContent = `ZOOM ${panoState.zoom.toFixed(1)}×`;
+}
+
+function startPanoLoop() {
+  if (panoState.rafId) return;
+  const tick = (t) => {
+    if (document.getElementById('screen-newspaper').classList.contains('active')) {
+      renderPanoFrame(t || 0);
+      panoState.rafId = requestAnimationFrame(tick);
+    } else {
+      panoState.rafId = null;
+    }
+  };
+  panoState.rafId = requestAnimationFrame(tick);
+}
+
+function loadPanoramaSource(srcUrl) {
+  const loadingEl = document.getElementById('pano-loading');
+  const errorEl = document.getElementById('pano-error');
+  loadingEl.style.display = 'flex';
+  errorEl.style.display = 'none';
+
+  const img = new Image();
+  img.onload = () => {
+    panoState.img = img;
+    buildSeamlessPanorama(img);
+    loadingEl.style.display = 'none';
+    errorEl.style.display = 'none';
+    startPanoLoop();
+  };
+  img.onerror = () => {
+    loadingEl.style.display = 'none';
+    errorEl.style.display = 'flex';
+  };
+  img.src = srcUrl;
+}
+
+function initCameraStudio() {
+  if (!panoState.initialized) {
+    panoState.initialized = true;
+    initAtmosphereLayers();
+    bindCameraEvents();
+    loadPanoramaSource('lijdensverhaal.jpeg');
+  } else if (panoState.loaded) {
+    startPanoLoop();
+  }
+  renderFilmstrip();
+}
+
+function bindCameraEvents() {
+  const vp = document.getElementById('camera-viewport');
+  const zoomSlider = document.getElementById('zoom-slider');
+
+  const setZoom = (val) => {
+    panoState.zoom = Math.max(1.0, Math.min(3.5, val));
+    zoomSlider.value = panoState.zoom.toFixed(2);
+  };
+
+  // Muis / Touch slepen door 360° panorama
+  const onDragStart = (clientX, clientY) => {
+    panoState.dragging = true;
+    panoState.lastPointerX = clientX;
+    panoState.lastPointerY = clientY;
+  };
+  const onDragMove = (clientX, clientY) => {
+    const rect = vp.getBoundingClientRect();
+    panoState.hoverX = ((clientX - rect.left) / Math.max(1, rect.width)) - 0.5;
+    if (!panoState.dragging) return;
+    const dx = clientX - panoState.lastPointerX;
+    const dy = clientY - panoState.lastPointerY;
+    panoState.lastPointerX = clientX;
+    panoState.lastPointerY = clientY;
+
+    const panDelta = (-dx / Math.max(200, rect.width)) * (0.45 / panoState.zoom);
+    panoState.panNorm = (((panoState.panNorm + panDelta) % 1) + 1) % 1;
+    panoState.velX = panDelta;
+
+    if (panoState.zoom > 1.02) {
+      const tiltDelta = (-dy / Math.max(150, rect.height)) * (0.9 / (panoState.zoom - 0.85));
+      panoState.tiltNorm = Math.max(0, Math.min(1, panoState.tiltNorm + tiltDelta));
+    }
+  };
+  const onDragEnd = () => { panoState.dragging = false; };
+
+  vp.addEventListener('mousedown', e => onDragStart(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => onDragMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onDragEnd);
+  vp.addEventListener('mouseleave', () => { panoState.hoverX = 0; });
+
+  vp.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+      onDragStart(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  vp.addEventListener('touchmove', e => {
+    if (e.touches.length === 1 && panoState.dragging) {
+      e.preventDefault();
+      onDragMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  vp.addEventListener('touchend', onDragEnd);
+
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    setZoom(panoState.zoom + (e.deltaY < 0 ? 0.14 : -0.14));
+  }, { passive: false });
+
+  // Knoppen voor draaien, kantelen en zoomen
+  const bindHold = (id, prop, val) => {
+    const el = document.getElementById(id);
+    const start = () => { panoState[prop] = val; };
+    const stop = () => { panoState[prop] = 0; };
+    el.addEventListener('mousedown', start);
+    el.addEventListener('touchstart', e => { e.preventDefault(); start(); }, { passive: false });
+    window.addEventListener('mouseup', stop);
+    window.addEventListener('touchend', stop);
+  };
+  bindHold('btn-pan-left', 'holdPan', -1);
+  bindHold('btn-pan-right', 'holdPan', 1);
+  bindHold('btn-tilt-up', 'holdTilt', -1);
+  bindHold('btn-tilt-down', 'holdTilt', 1);
+
+  zoomSlider.addEventListener('input', () => setZoom(parseFloat(zoomSlider.value)));
+  document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(panoState.zoom + 0.25));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(panoState.zoom - 0.25));
+
+  // Fallback bestandskiezer
+  document.getElementById('pano-file-fallback').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => loadPanoramaSource(ev.target.result);
+    reader.readAsDataURL(file);
+  });
+
+  // Foto maken!
+  document.getElementById('btn-snap-photo').addEventListener('click', captureScenePhoto);
+}
+
+function captureScenePhoto() {
+  if (!panoState.loaded) { alert('Wacht even tot het 360°-beeld geladen is.'); return; }
+  if (state.selectedPhotos.length >= 3) {
+    alert('Je hebt al 3 foto\'s gemaakt. Verwijder eerst een foto uit het fotorolletje hieronder om een nieuwe te maken.');
+    return;
+  }
+
+  // Camera flits + sluitergeluid
+  playShutterSound();
+  const flash = document.getElementById('camera-flash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 60);
+
+  const { cropX, cropY, cropW, cropH, centerNorm } = getCropRect();
+  const deg = Math.round(centerNorm * 360) % 360;
+  const defaultCaption = getSceneLabelForNorm(centerNorm);
+
+  const outW = 720;
+  const outH = 480;
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = outW;
+  srcCanvas.height = outH;
+  const sctx = srcCanvas.getContext('2d');
+
+  // Teken exacte kadrering uit naadloos panorama op srcCanvas
+  const sw = panoState.seamlessW;
+  const sc = panoState.seamlessCanvas;
+  const wrappedX = ((cropX % sw) + sw) % sw;
+  if (wrappedX + cropW <= sw) {
+    sctx.drawImage(sc, wrappedX, cropY, cropW, cropH, 0, 0, outW, outH);
+  } else {
+    const part1W = sw - wrappedX;
+    const part1OutW = outW * (part1W / cropW);
+    sctx.drawImage(sc, wrappedX, cropY, part1W, cropH, 0, 0, part1OutW + 0.8, outH);
+    sctx.drawImage(sc, 0, cropY, cropW - part1W, cropH, part1OutW, 0, outW - part1OutW, outH);
+  }
+
+  // Zet om naar drukkerij zwart/wit met 45°-raster bolletjesdichtheid
+  let photoObj;
+  try {
+    const imgData = sctx.getImageData(0, 0, outW, outH).data;
+    const halftCanvas = document.createElement('canvas');
+    halftCanvas.width = outW;
+    halftCanvas.height = outH;
+    const hctx = halftCanvas.getContext('2d');
+
+    // Warm ouderwets krantenpapier achtergrond
+    hctx.fillStyle = '#faf5e8';
+    hctx.fillRect(0, 0, outW, outH);
+    hctx.fillStyle = '#1b1a17'; // diepe drukinkt
+
+    const cell = 5.5;
+    const angle = Math.PI / 4; // 45 graden drukkerij-raster
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const cx = outW / 2;
+    const cy = outH / 2;
+    const diag = Math.ceil(Math.hypot(outW, outH) / 2) + cell;
+
+    for (let u = -diag; u <= diag; u += cell) {
+      for (let v = -diag; v <= diag; v += cell) {
+        const x = cx + u * cosA - v * sinA;
+        const y = cy + u * sinA + v * cosA;
+        if (x < -cell || x >= outW + cell || y < -cell || y >= outH + cell) continue;
+
+        const sx = Math.max(0, Math.min(outW - 1, Math.round(x)));
+        const sy = Math.max(0, Math.min(outH - 1, Math.round(y)));
+
+        // 3x3 gemiddelde helderheid voor vloeiende rasterpunt-dichtheid
+        let lumSum = 0;
+        let count = 0;
+        for (let oy = -1; oy <= 1; oy++) {
+          const py = Math.max(0, Math.min(outH - 1, sy + oy));
+          for (let ox = -1; ox <= 1; ox++) {
+            const px = Math.max(0, Math.min(outW - 1, sx + ox));
+            const idx = (py * outW + px) * 4;
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            lumSum += (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            count++;
+          }
+        }
+        let lum = lumSum / count;
+        // S-curve contrast voor heldere gezichten en diepe drukcontrasten
+        lum = Math.pow(lum, 0.92);
+        lum = Math.max(0, Math.min(1, (lum - 0.5) * 1.18 + 0.52));
+
+        const darkness = 1 - lum;
+        const radius = Math.sqrt(darkness) * (cell * 0.66);
+
+        if (radius > 0.35) {
+          hctx.beginPath();
+          hctx.arc(x, y, radius, 0, Math.PI * 2);
+          hctx.fill();
+        }
+      }
+    }
+
+    const dataUrl = halftCanvas.toDataURL('image/png');
+    photoObj = {
+      id: 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      mode: 'dataurl',
+      dataUrl,
+      caption: defaultCaption,
+      deg
+    };
+  } catch (secErr) {
+    // Fallback als de pagina rechtstreeks vanaf file:// zonder webserver wordt geopend
+    photoObj = {
+      id: 'cam_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      mode: 'fallback',
+      cropX, cropY, cropW, cropH,
+      caption: defaultCaption,
+      deg
+    };
+  }
+
+  state.selectedPhotos.push(photoObj);
+  renderFilmstrip();
+  if (document.getElementById('newspaper-preview').innerHTML.trim()) {
+    renderNewspaperPreview();
+  }
+}
+
+function drawFallbackCropCanvas(canvas, photo) {
+  if (!panoState.loaded) return;
+  const ctx = canvas.getContext('2d');
+  const outW = canvas.width;
+  const outH = canvas.height;
+  const sw = panoState.seamlessW;
+  const sc = panoState.seamlessCanvas;
+  const wrappedX = ((photo.cropX % sw) + sw) % sw;
+  if (wrappedX + photo.cropW <= sw) {
+    ctx.drawImage(sc, wrappedX, photo.cropY, photo.cropW, photo.cropH, 0, 0, outW, outH);
+  } else {
+    const part1W = sw - wrappedX;
+    const part1OutW = outW * (part1W / photo.cropW);
+    ctx.drawImage(sc, wrappedX, photo.cropY, part1W, photo.cropH, 0, 0, part1OutW + 0.8, outH);
+    ctx.drawImage(sc, 0, photo.cropY, photo.cropW - part1W, photo.cropH, part1OutW, 0, outW - part1OutW, outH);
+  }
+}
+
+function renderFilmstrip() {
+  const wrap = document.getElementById('photo-filmstrip');
+  wrap.innerHTML = '';
+
+  for (let i = 0; i < 3; i++) {
+    const photo = state.selectedPhotos[i];
+    const slot = document.createElement('div');
+    if (!photo) {
+      slot.className = 'captured-slot';
+      slot.innerHTML = `<div class="slot-empty">Foto ${i + 1}<br><span style="font-weight:400;font-size:12px;">Nog niet gemaakt</span></div>`;
+      wrap.appendChild(slot);
+      continue;
+    }
+
+    slot.className = 'captured-slot filled';
+    let visualHtml = '';
+    if (photo.mode === 'dataurl') {
+      visualHtml = `<img src="${photo.dataUrl}" alt="${escapeHtml(photo.caption)}">`;
+    } else {
+      visualHtml = `<div class="halftone-fallback"><canvas width="480" height="320" data-fb-id="${photo.id}"></canvas></div>`;
+    }
+
+    slot.innerHTML = `
+      <div class="slot-preview">
+        ${visualHtml}
+        <button type="button" class="btn-del-photo" title="Verwijder foto" data-idx="${i}">✕</button>
+      </div>
+      <input type="text" class="caption-input" value="${escapeHtml(photo.caption)}" placeholder="Bijschrift bij foto..." maxlength="80" data-idx="${i}">`;
+
+    wrap.appendChild(slot);
+
+    if (photo.mode === 'fallback') {
+      const fbCanvas = slot.querySelector('canvas[data-fb-id]');
+      drawFallbackCropCanvas(fbCanvas, photo);
+    }
+
+    slot.querySelector('.btn-del-photo').addEventListener('click', () => {
+      state.selectedPhotos.splice(i, 1);
+      renderFilmstrip();
+      if (document.getElementById('newspaper-preview').innerHTML.trim()) {
+        renderNewspaperPreview();
+      }
+    });
+
+    slot.querySelector('.caption-input').addEventListener('input', e => {
+      photo.caption = e.target.value;
+      if (document.getElementById('newspaper-preview').innerHTML.trim()) {
+        renderNewspaperPreview();
+      }
+    });
+  }
+
   updatePhotoCount();
 }
 
 function updatePhotoCount() {
   const el = document.getElementById('photo-count');
-  el.textContent = `${state.selectedPhotos.length} van 3 foto's gekozen`;
+  el.textContent = `${state.selectedPhotos.length} van 3 foto's gemaakt`;
   el.style.color = state.selectedPhotos.length === 3 ? '#6a9d85' : '#b8563a';
 }
 
@@ -902,18 +1624,21 @@ function renderNewspaperPreview() {
   const paragraphs = bodyRaw ? bodyRaw.split(/\n\s*\n/).map(p => p.trim()).filter(p => p) : [];
 
   const preview = document.getElementById('newspaper-preview');
-  const photosHtml = state.selectedPhotos.map(file => {
-    const p = photos.find(x => x.file === file);
+  const photosHtml = state.selectedPhotos.map(p => {
+    const mediaHtml = p.mode === 'dataurl'
+      ? `<img src="${p.dataUrl}" alt="${escapeHtml(p.caption)}">`
+      : `<div class="halftone-fallback"><canvas width="600" height="400" data-news-fb="${p.id}"></canvas></div>`;
     return `
       <div class="newspaper-photo">
-        <img src="${file}" alt="${escapeHtml(p ? p.label : '')}" onerror="this.style.display='none'; this.parentNode.innerHTML='<div class=&quot;placeholder&quot; style=&quot;background:#eee;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:12px;&quot;>Foto ontbreekt</div><div class=&quot;caption&quot;>${escapeHtml(p ? p.label : '')}</div>'">
-        <div class="caption">${escapeHtml(p ? p.label : '')}</div>
+        ${mediaHtml}
+        <div class="caption">${escapeHtml(p.caption || '')}</div>
       </div>`;
   });
 
   let bodyHtml = '';
   if (paragraphs.length === 0) {
     bodyHtml = '<p><em>Nog geen tekst geschreven. Vul het artikel hierboven in en klik op “Bijwerken voorbeeld”.</em></p>';
+    photosHtml.forEach(ph => { bodyHtml += ph; });
   } else {
     const photoCount = photosHtml.length;
     const positions = [];
@@ -951,6 +1676,14 @@ function renderNewspaperPreview() {
       </div>
       <div class="newspaper-byline">Verslag door: ${escapeHtml(state.userName)}</div>
     </div>`;
+
+  // Vul eventuele fallback-canvassen indien actief
+  state.selectedPhotos.forEach(p => {
+    if (p.mode === 'fallback') {
+      const c = preview.querySelector(`canvas[data-news-fb="${p.id}"]`);
+      if (c) drawFallbackCropCanvas(c, p);
+    }
+  });
 }
 </script>
 </body>
