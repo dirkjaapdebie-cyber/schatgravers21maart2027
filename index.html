@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pasen 2027 – Ontmoet Jozef van Arimathea</title>
+
+<!-- Firebase compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    background: #fefaf2;
+    color: #3d405b;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  h1, h2, h3 { font-family: Georgia, 'Times New Roman', serif; color: #b8563a; }
+  h1 { font-size: 32px; border-bottom: 3px solid #f2cc8f; padding-bottom: 10px; margin-top: 0; }
+  h2 { font-size: 22px; margin-top: 28px; }
+  .screen { display: none; min-height: 100vh; padding: 24px 18px; }
+  .screen.active { display: block; }
+  .container { max-width: 960px; margin: 0 auto; }
+  p { color: #4a4d5e; }
+
+  /* Buttons */
+  button {
+    background: #e07a5f; color: #fff; border: none;
+    padding: 12px 24px; font-size: 16px; font-weight: 600;
+    border-radius: 999px; cursor: pointer;
+    font-family: inherit; margin-top: 8px;
+    box-shadow: 0 3px 10px rgba(224,122,95,0.28);
+    transition: transform .12s, box-shadow .12s, background .12s;
+  }
+  button:hover:not(:disabled) { background: #c96850; transform: translateY(-1px); box-shadow: 0 5px 14px rgba(224,122,95,0.35); }
+  button:disabled { background: #cfd6d1; box-shadow: none; cursor: not-allowed; color: #fff; }
+  .btn-next { background: #81b29a; box-shadow: 0 3px 10px rgba(129,178,154,0.35); margin-top: 22px; }
+  .btn-next:hover { background: #6a9d85; }
+
+  input[type=text], textarea {
+    width: 100%; padding: 11px 14px; font-family: inherit; font-size: 16px;
+    border: 2px solid #e8d5b7; border-radius: 12px;
+    background: #fffdf7; color: #3d405b; transition: border-color .15s;
+  }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: #f2cc8f; }
+  textarea { min-height: 130px; resize: vertical; }
+
+  /* Login */
+  .login-box {
+    background: #fffdf7; padding: 50px 40px; border-radius: 22px;
+    box-shadow: 0 10px 30px rgba(61,64,91,0.12);
+    max-width: 500px; margin: 80px auto; text-align: center;
+    border: 2px solid #f2cc8f;
+  }
+  .login-box h1 { border: none; font-size: 38px; margin: 0 0 8px; color: #b8563a; }
+  .login-box h2 { border: none; font-size: 19px; color: #81b29a; margin: 0 0 30px; font-style: italic; font-family: Georgia, serif; }
+  .login-box p { font-weight: 700; margin-top: 24px; margin-bottom: 8px; color: #3d405b; }
+  .login-box .cross { font-size: 46px; margin-bottom: 8px; color: #f2cc8f; }
+
+  /* Question card */
+  .question {
+    background: #ffffff; padding: 18px 22px; margin: 14px 0;
+    border-left: 6px solid #81b29a;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(61,64,91,0.07);
+  }
+  .question p { margin: 0 0 12px; font-weight: 700; color: #3d405b; font-size: 16px; }
+  .question .qrow { display: flex; gap: 10px; align-items: center; }
+  .question .qrow input { flex: 1; }
+  .question .qrow button { margin-top: 0; padding: 10px 20px; font-size: 14px; }
+
+  /* Bible text */
+  .bible-text {
+    background: #ffffff; padding: 26px 28px;
+    border: 2px solid #f2cc8f; border-radius: 16px;
+    font-family: Georgia, serif; font-size: 17px;
+    box-shadow: 0 4px 14px rgba(61,64,91,0.08);
+  }
+  .bible-text .verse { padding: 5px 0; color: #3d405b; }
+  .bible-text .verse-num {
+    color: #b8563a; font-weight: 700; margin-right: 8px;
+    font-size: 13px; background: #fdf0d5; padding: 2px 7px; border-radius: 8px;
+  }
+
+  /* Live feed */
+  .feed {
+    background: #3d405b; color: #f4f1de;
+    padding: 16px 18px; margin-top: 22px;
+    border-radius: 16px;
+    max-height: 380px; overflow-y: auto;
+    font-size: 14px;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.15);
+  }
+  .feed-title {
+    color: #f2cc8f; font-weight: 700; margin-bottom: 10px;
+    border-bottom: 1px dashed rgba(242,204,143,0.35);
+    padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+    font-family: inherit; font-size: 15px;
+  }
+  .feed-title .reset-btn {
+    background: transparent; color: #f2cc8f; border: 1px solid rgba(242,204,143,0.4);
+    padding: 3px 10px; font-size: 11px; font-weight: 400;
+    border-radius: 999px; margin-top: 0; box-shadow: none;
+  }
+  .feed-title .reset-btn:hover { background: rgba(242,204,143,0.12); }
+  .feed-entry { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .feed-entry:last-child { border-bottom: none; }
+  .feed-entry .name { color: #f2cc8f; font-weight: 700; }
+  .feed-entry .q { color: #81b29a; display: block; margin: 3px 0; font-size: 13px; }
+  .feed-entry .a { color: #f4f1de; display: block; }
+  .feed-entry .time { color: #a0a3b8; font-size: 11px; float: right; font-weight: 400; }
+
+  /* Chat */
+  .chat-wrap {
+    display: flex; flex-direction: column; height: 560px;
+    background: #ffffff; border: 2px solid #f2cc8f; border-radius: 18px;
+    overflow: hidden; margin-top: 18px;
+    box-shadow: 0 6px 20px rgba(61,64,91,0.1);
+  }
+  .chat-header {
+    background: linear-gradient(135deg, #e07a5f, #c96850);
+    color: #fff; padding: 14px 18px; font-weight: 700; font-size: 16px;
+  }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 18px; background: #fefaf2; }
+  .msg {
+    margin-bottom: 14px; padding: 12px 16px; border-radius: 18px;
+    max-width: 78%; font-size: 15px; line-height: 1.5; word-wrap: break-word;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+  }
+  .msg.jozef { background: #fff6e0; color: #3d405b; border-bottom-left-radius: 4px; border-left: 4px solid #f2cc8f; }
+  .msg.kid { background: #e07a5f; color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .msg .who { font-size: 11px; opacity: .85; margin-bottom: 3px; font-weight: 700; letter-spacing: .3px; }
+  .chat-input-row { display: flex; padding: 12px; background: #fdf4e3; border-top: 1px solid #e8d5b7; gap: 10px; }
+  .chat-input-row input { flex: 1; }
+  .chat-input-row button { margin-top: 0; padding: 10px 22px; }
+
+  /* Photo picker */
+  .photo-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  .slot {
+    position: relative; aspect-ratio: 1; overflow: hidden;
+    cursor: pointer; background: #f0e6d2;
+    border: 3px solid #e8d5b7; border-radius: 12px;
+    transition: transform .15s, border-color .15s;
+  }
+  .slot:hover { transform: scale(1.03); border-color: #f2cc8f; }
+  .slot .placeholder {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; text-align: center;
+    font-size: 12px; color: #8a7960; padding: 6px; font-weight: 600;
+  }
+  .slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .slot.selected { border-color: #81b29a; border-width: 4px; box-shadow: 0 0 0 4px rgba(129,178,154,0.25); }
+  .slot.selected::after {
+    content: "✓"; position: absolute; top: 6px; right: 6px;
+    background: #81b29a; color: #fff; width: 28px; height: 28px;
+    border-radius: 50%; text-align: center; line-height: 28px;
+    font-weight: 700; z-index: 5; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  /* Article form */
+  .article-form {
+    background: #ffffff; padding: 22px 26px;
+    border: 2px solid #f2cc8f; border-radius: 16px; margin: 16px 0;
+    box-shadow: 0 4px 14px rgba(61,64,91,0.08);
+  }
+  .article-form label { display: block; font-weight: 700; margin: 14px 0 6px; color: #b8563a; font-size: 14px; }
+  .article-form textarea { min-height: 240px; }
+
+  /* Newspaper */
+  .newspaper {
+    background: #fffdf7; padding: 34px 40px;
+    border: 2px solid #2b2b2b;
+    max-width: 960px; margin: 22px auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  }
+  .newspaper-masthead { text-align: center; border-bottom: 4px double #2b2b2b; padding-bottom: 12px; margin-bottom: 18px; }
+  .newspaper-masthead h1 {
+    font-size: 46px; letter-spacing: 5px; margin: 0; text-transform: uppercase;
+    border: none; color: #2b2b2b; font-family: Georgia, serif;
+  }
+  .newspaper-masthead .subtitle { font-style: italic; font-size: 13px; color: #666; margin-top: 4px; }
+  .newspaper-headline { font-size: 34px; text-align: center; margin: 20px 0 8px; font-weight: 700; line-height: 1.15; color: #2b2b2b; font-family: Georgia, serif; }
+  .newspaper-lead { font-size: 17px; font-weight: 700; font-style: italic; text-align: center; margin-bottom: 18px; color: #444; }
+  .newspaper-body { column-count: 2; column-gap: 32px; text-align: justify; line-height: 1.6; font-size: 14px; color: #2b2b2b; }
+  .newspaper-body p { margin: 0 0 12px; }
+  .newspaper-body p.dropcap::first-letter {
+    font-size: 3.2em; float: left; line-height: .88; padding: 3px 8px 0 0;
+    font-weight: 700; color: #b8563a; font-family: Georgia, serif;
+  }
+  .newspaper-photo { break-inside: avoid; margin: 12px 0; border: 3px solid #2b2b2b; padding: 4px; background: #fff; }
+  .newspaper-photo img { width: 100%; display: block; }
+  .newspaper-photo .caption { font-size: 11px; font-style: italic; text-align: center; padding-top: 5px; color: #333; }
+  .newspaper-byline {
+    text-align: right; font-style: italic; margin-top: 20px;
+    border-top: 1px solid #2b2b2b; padding-top: 10px; font-size: 13px; color: #444;
+  }
+
+  /* Progress bar */
+  .steps {
+    display: flex; gap: 6px; margin-bottom: 22px;
+    font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  }
+  .steps span {
+    flex: 1; text-align: center; padding: 6px 8px;
+    border-radius: 999px; background: #fdf0d5; color: #a08c5c;
+  }
+  .steps span.active { background: #f2cc8f; color: #b8563a; }
+
+  @media (max-width: 700px) {
+    .newspaper-body { column-count: 1; }
+    .photo-picker { grid-template-columns: repeat(2, 1fr); }
+    .newspaper-masthead h1 { font-size: 28px; letter-spacing: 3px; }
+    .newspaper-headline { font-size: 24px; }
+    h1 { font-size: 24px; }
+    .newspaper { padding: 20px 18px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .screen { display: none !important; }
+    #screen-newspaper { display: block !important; padding: 0; }
+    #screen-newspaper > .container > *:not(#newspaper-preview) { display: none !important; }
+    .newspaper { border: none; box-shadow: none; margin: 0; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="screen-login" class="screen active">
+  <div class="login-box">
+    <div class="cross">✝</div>
+    <h1>Pasen 2027</h1>
+    <h2>Ontmoet Jozef van Arimathea</h2>
+    <p>Wat is je voornaam?</p>
+    <input type="text" id="name-input" placeholder="Typ je voornaam..." maxlength="30" autocomplete="off">
+    <button id="start-btn">Begin</button>
+  </div>
+</div>
+
+<!-- ==================== STAP 1: INSTAPVRAGEN ==================== -->
+<div id="screen-intro" class="screen">
+  <div class="container">
+    <div class="steps">
+      <span class="active">1 · Instap</span>
+      <span>2 · Bijbel</span>
+      <span>3 · Interview</span>
+      <span>4 · Krant</span>
+    </div>
+    <h1>Stap 1 – Instapvragen</h1>
+    <p>Beantwoord de vragen. Je antwoorden verschijnen direct in de live feed, ook bij je klasgenoten.</p>
+    <div id="intro-questions"></div>
+    <div class="feed">
+      <div class="feed-title">
+        <span>📡 Live feed – antwoorden van de klas</span>
+        <button class="reset-btn" onclick="resetFeed('intro')">Wis</button>
+      </div>
+      <div id="intro-feed-list"></div>
+    </div>
+    <button class="btn-next" onclick="goTo('screen-bible')">Volgende → Bijbeltekst</button>
+  </div>
+</div>
+
+<!-- ==================== STAP 2: BIJBELTEKST ==================== -->
+<div id="screen-bible" class="screen">
+  <div class="container">
+    <div class="steps">
+      <span>1 · Instap</span>
+      <span class="active">2 · Bijbel</span>
+      <span>3 · Interview</span>
+      <span>4 · Krant</span>
+    </div>
+    <h1>Stap 2 – De Bijbeltekst</h1>
+    <h2>Johannes 19:28–42 (Bijbel in Gewone Taal)</h2>
+    <div class="bible-text" id="bible-text"></div>
+    <h2>Vragen om de tekst dieper te begrijpen</h2>
+    <div id="bible-questions"></div>
+    <div class="feed">
+      <div class="feed-title">
+        <span>📡 Live feed – antwoorden van de klas</span>
+        <button class="reset-btn" onclick="resetFeed('bible')">Wis</button>
+      </div>
+      <div id="bible-feed-list"></div>
+    </div>
+    <button class="btn-next" onclick="goTo('screen-chat')">Volgende → Interview Jozef</button>
+  </div>
+</div>
+
+<!-- ==================== STAP 3: CHAT ==================== -->
+<div id="screen-chat" class="screen">
+  <div class="container">
+    <div class="steps">
+      <span>1 · Instap</span>
+      <span>2 · Bijbel</span>
+      <span class="active">3 · Interview</span>
+      <span>4 · Krant</span>
+    </div>
+    <h1>Stap 3 – Interview Jozef van Arimathea</h1>
+    <p>Stel vragen aan Jozef. Hij was erbij toen Jezus stierf en begraven werd!</p>
+    <div class="chat-wrap">
+      <div class="chat-header">💬 Jozef van Arimathea</div>
+      <div class="chat-messages" id="chat-messages"></div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input" placeholder="Typ je vraag aan Jozef..." autocomplete="off">
+        <button id="chat-send">Stuur</button>
+      </div>
+    </div>
+    <button class="btn-next" onclick="goTo('screen-newspaper')">Volgende → Krantenartikel</button>
+  </div>
+</div>
+
+<!-- ==================== STAP 4: KRANT ==================== -->
+<div id="screen-newspaper" class="screen">
+  <div class="container">
+    <div class="steps">
+      <span>1 · Instap</span>
+      <span>2 · Bijbel</span>
+      <span>3 · Interview</span>
+      <span class="active">4 · Krant</span>
+    </div>
+    <h1>Stap 4 – Schrijf je krantenartikel</h1>
+    <p>Je hebt Jozef van Arimathea geïnterviewd. Nu schrijf je een krantenartikel over de begrafenis van Jezus. Kies drie foto's en schrijf je stuk.</p>
+
+    <h2>1. Kies drie foto's uit de reportage</h2>
+    <div class="photo-picker" id="photo-picker"></div>
+    <p id="photo-count" style="font-style: italic; color: #b8563a; font-weight: 700;">0 van 3 foto's gekozen</p>
+
+    <h2>2. Schrijf je artikel</h2>
+    <div class="article-form">
+      <label for="headline">Kop (headline)</label>
+      <input type="text" id="headline" placeholder="Bijv. 'Jozef van Arimathea: Ik heb Jezus zelf begraven'">
+      <label for="lead">Inleidende zin (lead)</label>
+      <input type="text" id="lead" placeholder="Korte samenvatting van je artikel...">
+      <label for="body">Artikel</label>
+      <textarea id="body" placeholder="Schrijf hier je artikel. Gebruik alinea's (één lege regel tussen alinea's). Verwerk wat je van Jozef hebt gehoord!"></textarea>
+      <button id="update-preview">Bijwerken voorbeeld →</button>
+    </div>
+
+    <h2>3. Voorbeeldweergave van je krant</h2>
+    <div id="newspaper-preview"></div>
+    <button id="print-btn" onclick="window.print()" style="margin-top: 15px;">🖨 Afdrukken</button>
+  </div>
+</div>
+
+<script>
+/* ==================== FIREBASE ==================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyDxFVlEYMIewTN6bdSOTL3H8el1V3jm-DM",
+  authDomain: "schatgraversemoties.firebaseapp.com",
+  databaseURL: "https://schatgraversemoties-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "schatgraversemoties",
+  storageBucket: "schatgraversemoties.firebasestorage.app",
+  messagingSenderId: "180003857797",
+  appId: "1:180003857797:web:4890f9a02e1ac8c1f150ec"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const BASE_PATH = 'pasen2027/feed';   // verander dit als je een nieuw seizoen wilt starten
+
+/* ==================== STATE ==================== */
+const state = {
+  userName: '',
+  selectedPhotos: [],
+  chat: {
+    usedResponses: [],
+    usedSuggestions: [],
+    exchangeCount: 0,
+    started: false
+  },
+  myAnswers: {}   // { intro1: true, ... } — om eigen invoer te disablen bij reload
+};
+
+/* ==================== AUDIO (typende geluidjes) ==================== */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { audioCtx = null; }
+  }
+}
+function playTypeSound() {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 700 + Math.random() * 500;
+    gain.gain.value = 0.025;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + 0.025);
+    osc.stop(audioCtx.currentTime + 0.03);
+  } catch(e) {}
+}
+
+/* ==================== NAVIGATIE ==================== */
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0, 0);
+  if (screenId === 'screen-chat' && !state.chat.started) startChat();
+  if (screenId === 'screen-newspaper') renderPhotoPicker();
+}
+
+/* ==================== LOGIN ==================== */
+document.getElementById('start-btn').addEventListener('click', () => {
+  const name = document.getElementById('name-input').value.trim();
+  if (!name) { alert('Vul eerst je voornaam in.'); return; }
+  state.userName = name;
+  ensureAudio();
+  renderIntroQuestions();
+  renderBibleText();
+  renderBibleQuestions();
+  subscribeFeed('intro');
+  subscribeFeed('bible');
+  goTo('screen-intro');
+});
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('start-btn').click();
+});
+
+/* ==================== LIVE FEED (Firebase) ==================== */
+const feedEntries = {};   // { feedName: { key: element } }
+
+function subscribeFeed(feedName) {
+  const path = `${BASE_PATH}/${feedName}`;
+  const listEl = document.getElementById(feedName + '-feed-list');
+  feedEntries[feedName] = {};
+
+  db.ref(path).on('value', snapshot => {
+    // Herbouw de feed
+    listEl.innerHTML = '';
+    feedEntries[feedName] = {};
+    const entries = [];
+    snapshot.forEach(child => {
+      entries.push({ key: child.key, val: child.val() });
+    });
+    // Sorteer op tijd (FIFO)
+    entries.sort((a, b) => (a.val.time || 0) - (b.val.time || 0));
+    entries.forEach(entry => renderFeedEntry(listEl, feedName, entry.key, entry.val));
+    // Scroll naar beneden bij nieuwe entries
+    const feedBox = listEl.closest('.feed');
+    if (feedBox) feedBox.scrollTop = feedBox.scrollHeight;
+    // Markeer eigen antwoorden als ingevuld
+    entries.forEach(entry => {
+      if (entry.val.name === state.userName && entry.val.questionId) {
+        state.myAnswers[entry.val.questionId] = true;
+        const inp = document.getElementById('in_' + entry.val.questionId);
+        const btn = inp ? inp.parentNode.querySelector('button') : null;
+        if (inp && !inp.disabled) {
+          inp.disabled = true;
+          inp.value = '(jij hebt deze vraag al beantwoord)';
+          if (btn) { btn.disabled = true; btn.textContent = '✓ Verstuurd'; }
+        }
+      }
+    });
+  }, error => {
+    console.error('Firebase error:', error);
+    listEl.innerHTML = '<div style="color:#e07a5f;padding:10px;">Kon live feed niet laden. Controleer je internetverbinding.</div>';
+  });
+}
+
+function renderFeedEntry(listEl, feedName, key, val) {
+  const entry = document.createElement('div');
+  entry.className = 'feed-entry';
+  const timeStr = val.time ? new Date(val.time).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+  entry.innerHTML = `
+    <span class="time">${timeStr}</span>
+    <span class="name">${escapeHtml(val.name || 'Onbekend')}</span>
+    <span class="q">V: ${escapeHtml(val.question || '')}</span>
+    <span class="a">A: ${escapeHtml(val.answer || '')}</span>`;
+  listEl.appendChild(entry);
+  feedEntries[feedName][key] = entry;
+}
+
+function pushAnswer(feedName, questionId, question, answer) {
+  const path = `${BASE_PATH}/${feedName}`;
+  db.ref(path).push({
+    name: state.userName,
+    questionId: questionId,
+    question: question,
+    answer: answer,
+    time: firebase.database.ServerValue.TIMESTAMP
+  }).catch(err => {
+    alert('Kon antwoord niet versturen. Probeer het opnieuw.');
+    console.error(err);
+  });
+}
+
+function resetFeed(feedName) {
+  if (!confirm('Weet je zeker dat je alle antwoorden in deze live feed wilt wissen? Dit kan niet ongedaan worden gemaakt.')) return;
+  db.ref(`${BASE_PATH}/${feedName}`).remove();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ==================== INSTAPVRAGEN ==================== */
+const introQuestions = [
+  { id: 'intro1', q: 'Welke dag herdenken we dat Jezus stierf?' },
+  { id: 'intro2', q: 'Wie vroeg om het lichaam van Jezus om Hem te begraven?' },
+  { id: 'intro3', q: 'Wie kwam er met mirre en aloë naar het graf?' },
+  { id: 'intro4', q: 'Waar werd Jezus begraven?' },
+  { id: 'intro5', q: 'Wat rolden ze voor de opening van het graf?' }
+];
+
+function renderIntroQuestions() {
+  const wrap = document.getElementById('intro-questions');
+  wrap.innerHTML = '';
+  introQuestions.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `
+      <p>${i+1}. ${item.q}</p>
+      <div class="qrow">
+        <input type="text" id="in_${item.id}" placeholder="Jouw antwoord..." autocomplete="off">
+        <button data-feed="intro" data-qid="${item.id}">Verstuur</button>
+      </div>`;
+    wrap.appendChild(div);
+    const btn = div.querySelector('button');
+    const inp = div.querySelector('input');
+    btn.addEventListener('click', () => submitAnswer('intro', item.id, item.q, inp, btn));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+  });
+}
+
+function submitAnswer(feedName, qid, qText, inputEl, btnEl) {
+  const answer = inputEl.value.trim();
+  if (!answer) { alert('Typ eerst een antwoord.'); return; }
+  pushAnswer(feedName, qid, qText, answer);
+  inputEl.disabled = true;
+  btnEl.disabled = true;
+  btnEl.textContent = '✓ Verstuurd';
+}
+
+/* ==================== BIJBELTEKST ==================== */
+const bibleText = [
+  { n: 28, t: 'Jezus wist dat alles nu volbracht was. Daarom zei Hij, zodat ook dit in de profetieën in vervulling zou gaan: ‘Ik heb dorst.’' },
+  { n: 29, t: 'Er stond een kruik azijn. De soldaten doopten een spons in de azijn, staken die op een stok en hielden hem bij Jezus’ mond.' },
+  { n: 30, t: 'Toen Jezus de azijn gedronken had, zei Hij: ‘Het is volbracht.’ Daarop boog Hij zijn hoofd en stierf.' },
+  { n: 31, t: 'Het was de dag vóór de sabbat, en die sabbat was een bijzondere dag. Daarom vroegen de Joden aan Pilatus of de lichamen van de gekruisigden van het kruis gehaald mochten worden, en of hun benen gebroken mochten worden. Want de lichamen mochten niet aan het kruis blijven hangen op de sabbat.' },
+  { n: 32, t: 'De soldaten kwamen en braken de benen van de eerste en van de tweede die met Jezus gekruisigd was.' },
+  { n: 33, t: 'Bij Jezus gekomen, zagen ze dat Hij al gestorven was. Daarom braken ze zijn benen niet.' },
+  { n: 34, t: 'Wel stak een van de soldaten een speer in zijn zij, en meteen kwam er bloed en water uit.' },
+  { n: 35, t: 'Hij die het gezien heeft, getuigt ervan, en zijn getuigenis is betrouwbaar. Hij weet dat hij de waarheid spreekt, en hij getuigt opdat ook u zult geloven.' },
+  { n: 36, t: 'Dit alles gebeurde opdat de profetie in vervulling zou gaan: ‘Geen bot van hem zal gebroken worden.’' },
+  { n: 37, t: 'En ook dit gedeelte van de profetie ging in vervulling: ‘Zij zullen kijken naar hem die ze doorboord hebben.’' },
+  { n: 38, t: 'Daarna vroeg Jozef van Arimathea aan Pilatus of hij het lichaam van Jezus mocht weghalen. Jozef was een leerling van Jezus, maar hij durfde dat niet openlijk te laten zien, uit angst voor de Joden. Pilatus gaf toestemming. Jozef kwam en nam het lichaam van Jezus weg.' },
+  { n: 39, t: 'Ook Nicodemus kwam. Hij was het die eerder ’s nachts naar Jezus was toegegaan. Hij bracht een mengsel van mirre en aloë mee, ongeveer honderd pond.' },
+  { n: 40, t: 'Samen namen zij het lichaam van Jezus en wikkelden het in linnen doeken, samen met de welriekende stoffen, zoals bij een Joodse begrafenis gebruikelijk is.' },
+  { n: 41, t: 'Dichtbij de plaats waar Jezus gekruisigd was, was een tuin met een nieuw graf, dat nog niet gebruikt was.' },
+  { n: 42, t: 'Omdat het voor de Joden de dag vóór de sabbat was en het graf dichtbij was, legden ze Jezus daarin.' }
+];
+
+function renderBibleText() {
+  const wrap = document.getElementById('bible-text');
+  wrap.innerHTML = '';
+  bibleText.forEach(v => {
+    const div = document.createElement('div');
+    div.className = 'verse';
+    div.innerHTML = `<span class="verse-num">${v.n}</span>${escapeHtml(v.t)}`;
+    wrap.appendChild(div);
+  });
+}
+
+/* ==================== VRAGEN BIJ DE TEKST ==================== */
+const bibleQuestions = [
+  { id: 'bq1', q: 'Wat betekent ‘Het is volbracht’?' },
+  { id: 'bq2', q: 'Waarom wilde Johannes dat wij zouden weten dat Jezus écht gestorven was?' },
+  { id: 'bq3', q: 'Wat deed Jozef van Arimathea uit liefde voor Jezus?' },
+  { id: 'bq4', q: 'Waarom is het belangrijk dat Jezus écht begraven werd?' }
+];
+
+function renderBibleQuestions() {
+  const wrap = document.getElementById('bible-questions');
+  wrap.innerHTML = '';
+  bibleQuestions.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `
+      <p>${i+1}. ${item.q}</p>
+      <div class="qrow">
+        <input type="text" id="in_${item.id}" placeholder="Jouw antwoord..." autocomplete="off">
+        <button data-feed="bible" data-qid="${item.id}">Verstuur</button>
+      </div>`;
+    wrap.appendChild(div);
+    const btn = div.querySelector('button');
+    const inp = div.querySelector('input');
+    btn.addEventListener('click', () => submitAnswer('bible', item.id, item.q, inp, btn));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') btn.click(); });
+  });
+}
+
+/* ==================== CHAT: JOZEF VAN ARIMATHEA ==================== */
+const intents = [
+  {
+    id: 'fear',
+    keywords: ['bang', 'angst', 'durfde', 'eng', 'spanning', 'nerveus', 'trillen'],
+    responses: [
+      "Ja, ik was bang. Ik was een geheim volgeling van Jezus. Uit angst voor de Joden durfde ik niet openlijk voor Hem uit te komen. Maar toen Jezus gestorven was, was mijn liefde sterker dan mijn angst. Met een bonzend hart ben ik naar Pilatus gegaan. Wat voel jij als je iets moet doen wat heel spannend is?",
+      "Eerlijk? Ik trilde op mijn benen toen ik bij Pilatus binnenkwam. Ik was een belangrijk man, maar dit was anders. Ik wist wat de Joodse raad van Jezus vond. Toch kon ik niet stil blijven. Iemand moest voor Zijn lichaam zorgen. Heb jij wel eens iets gedaan wat je heel eng vond, maar wat je toch deed omdat het goed was?",
+      "De angst zat in mijn buik. Maar er was ook iets anders: verdriet en liefde. Ik had Jezus zien lijden. Ik kon Hem niet zomaar aan het kruis laten hangen. Dus ja, ik was bang, maar ik deed het toch."
+    ]
+  },
+  {
+    id: 'pilatus',
+    keywords: ['pilatus', 'landvoogd', 'toestemming', 'bestuurder'],
+    responses: [
+      "Pilatus was verrast toen ik aankwam. Hij keek me aan en vroeg: ‘Ben jij een volgeling van Jezus?’ Ik knikte. Hij gaf me toestemming om het lichaam weg te halen. Ik denk dat hij blij was dat iemand het wilde doen. Wat zou jij doen als je in mijn plaats was?",
+      "Pilatus keek me lang aan. Ik denk dat hij niet goed begreep waarom ik, een lid van de Joodse raad, om het lichaam van een gekruisigde vroeg. Maar hij vond het goed. Toen ik wegliep, voelde ik opluchting. Ik had het gedurfd!"
+    ]
+  },
+  {
+    id: 'body',
+    keywords: ['lichaam', 'weghalen', 'nemen', 'dragen', 'van het kruis'],
+    responses: [
+      "Ik mocht het lichaam van Jezus weghalen. Samen met Nicodemus hebben we Hem van het kruis gehaald. Dat was zwaar werk, maar ik deed het met liefde. We hebben Hem zo voorzichtig mogelijk vastgepakt. Het voelde alsof ik iets heel kostbaars in mijn handen hield.",
+      "We hebben Jezus’ lichaam voorzichtig van het kruis genomen. Er was geen tijd te verliezen, want de sabbat begon bij zonsondergang. Nicodemus en ik werkten snel maar eerbiedig. Ik voelde me verdrietig, maar ook dankbaar dat ik dit voor Hem kon doen."
+    ]
+  },
+  {
+    id: 'nicodemus',
+    keywords: ['nicodemus', 'mirre', 'aloë', 'specerijen', 'kruiden', 'honderd pond'],
+    responses: [
+      "Nicodemus kwam met mirre en aloë, wel honderd pond! Dat is heel veel, zoals bij een koninklijke begrafenis. Samen hebben we het lichaam van Jezus in linnen doeken gewikkeld en de specerijen ertussen gelegd. Zo deden wij dat bij een begrafenis. Het rook heerlijk, maar het was ook heel verdrietig.",
+      "Nicodemus! Wat was ik blij dat hij er ook was. Hij bracht mirre en aloë mee, heel veel. We hebben samen het lichaam van Jezus verzorgd zoals het hoorde. Ik voelde me minder alleen."
+    ]
+  },
+  {
+    id: 'grave',
+    keywords: ['graf', 'begrafenis', 'begraven', 'steen', 'tuin', 'rots'],
+    responses: [
+      "Ik had zelf een nieuw graf in de tuin, dichtbij de plek waar Jezus stierf. Het was nog niet gebruikt. Ik gaf het aan Jezus. We legden Hem erin en rolden een grote steen voor de opening. Ik voelde me leeg. Was dit echt het einde?",
+      "Mijn eigen graf! Ik had het voor mezelf laten uithakken in de rots, in een tuin vlakbij. Het was nog nooit gebruikt. Het deed pijn om Hem daar te leggen, maar ik wilde dat Hij een waardige rustplaats had. Daarna rolden we de grote steen ervoor. Wat denk jij dat er die nacht gebeurde?",
+      "In de tuin, dichtbij het kruis, stond mijn nieuwe graf. Ik had het zelf laten maken. Nu lag Jezus erin. De steen voor de opening was zwaar. Toen die eenmaal dicht was, voelde ik me heel alleen. Ik wist niet wat er zou gebeuren."
+    ]
+  },
+  {
+    id: 'feelings',
+    keywords: ['gevoel', 'voelde', 'voelen', 'gevoeld', 'emotie', 'verdriet', 'pijn', 'huilen'],
+    responses: [
+      "Wat ik voelde? Verdriet natuurlijk. En schaamte, want ik had me al die tijd schuilgehouden. Maar ook iets van moed en liefde. Ik heb gehuild toen ik Zijn lichaam vasthield. Al die emoties door elkaar. Wat zou jij voelen als je iemand die je liefhebt moet begraven?",
+      "Ik voelde een mengeling van verdriet en dankbaarheid. Verdriet omdat Jezus dood was. Dankbaarheid dat ik iets voor Hem mocht doen. En ook verwondering – hoe kon Hij zo rustig sterven en zeggen ‘Het is volbracht’?",
+      "Het voelde als een zware steen op mijn hart. Tegelijk was er rust. Jezus had gezegd dat Hij zou opstaan… maar op dat moment begreep ik er niets van. Ik voelde me verloren."
+    ]
+  },
+  {
+    id: 'soldier',
+    keywords: ['speer', 'soldaat', 'bloed', 'water', 'zij', 'doorboord'],
+    responses: [
+      "Ik zag de soldaat de speer in Jezus’ zij steken. Bloed en water kwamen eruit. Dat was het bewijs dat Hij echt gestorven was. Mijn hart brak. Hij was echt dood.",
+      "De soldaat! Hij stak zijn speer in Jezus’ zij om te controleren of Hij echt gestorven was. Er kwam bloed en water uit. Johannes zei later dat dit alles gebeurde zoals de profeten hadden gezegd. Ik huiverde ervan."
+    ]
+  },
+  {
+    id: 'death',
+    keywords: ['dood', 'doodgegaan', 'gestorven', 'sterven', 'volbracht', 'laatste woorden'],
+    responses: [
+      "Jezus zei: ‘Het is volbracht.’ Daarna boog Hij Zijn hoofd en stierf. Het was alsof Hij Zelf de controle had over Zijn dood. Hij stierf niet uitgeput, maar bewust. Dat raakte me diep.",
+      "Zijn laatste woorden waren: ‘Het is volbracht.’ Ik begreep toen niet helemaal wat Hij bedoelde, maar nu wel: alles wat nodig was om mensen te redden, was klaar. Hij stierf voor onze zonden. Wat betekent dat voor jou?",
+      "Ik hoorde Hem zeggen: ‘Het is volbracht.’ Toen Hij Zijn hoofd boog, wist ik: Hij is dood. Echt dood. Wat een verdriet. Maar ook: wat een liefde!"
+    ]
+  },
+  {
+    id: 'secret',
+    keywords: ['geheim', 'discipel', 'volgeling', 'schuil', 'openlijk', 'raad', 'sanhedrin'],
+    responses: [
+      "Ik was een geheim discipel. Uit angst voor de Joden durfde ik niet openlijk voor Jezus uit te komen. Dat was verkeerd, dat weet ik nu. Maar bij Zijn begrafenis durfde ik het wel. Soms moet je kiezen: angst of liefde. Ik koos voor liefde.",
+      "Ja, ik hield me schuil. Ik was een lid van het Sanhedrin, de Joodse raad die Jezus ter dood veroordeelde. Ik had niet ingestemd met hun plan. Maar ik durfde ook niet openlijk voor Hem uit te komen. Tot die dag. Toen koos ik voor Hem."
+    ]
+  },
+  {
+    id: 'why',
+    keywords: ['waarom', 'eigen graf', 'nodig', 'waarom begraven'],
+    responses: [
+      "Waarom ik Hem begroef? Omdat de Joodse wet voorschreef dat een lichaam vóór de sabbat begraven moest worden. Maar meer nog: ik hield van Jezus. Iemand die je liefhebt, geef je een waardige begrafenis. En door Hem te begraven, lieten we zien dat Hij écht dood was.",
+      "De begrafenis was belangrijk om te laten zien dat Jezus echt gestorven was. Als Hij alleen flauwgevallen was, zouden wij Hem niet in doeken wikkelen en in een graf leggen. Wij deden met Hem wat je met een dode doet. Zo weten jullie: Hij was echt dood."
+    ]
+  },
+  {
+    id: 'kruis',
+    keywords: ['kruis', 'gekruisigd', 'lijden', 'marteling'],
+    responses: [
+      "Ik heb Jezus zien lijden aan het kruis. Dat beeld vergeet ik nooit meer. Maar ik wist: dit is niet zomaar een man. Hij was de Zoon van God. Toen Hij stierf, beefde de aarde en scheurde het voorhangsel in de tempel.",
+      "Het kruis… ik kan er bijna niet over praten. Wat Hij heeft doorgemaakt, tart elke beschrijving. Maar Hij deed het vrijwillig. Uit liefde voor jou en mij."
+    ]
+  },
+  {
+    id: 'love',
+    keywords: ['liefde', 'houden van', 'liefhebben', 'lief'],
+    responses: [
+      "Liefde dreef me. Jezus had zoveel van mensen gehouden. Hij genas zieken, gaf hoop. En nu was Hij gestorven. Ik kon Hem niet zomaar laten liggen. Liefde voor Hem gaf me moed om naar Pilatus te gaan.",
+      "Liefde voor Jezus. Ik had Hem zien onderwijzen, mensen zien genezen. Hij was bijzonder. En Hij hield ook van mij. Daarom deed ik wat ik kon voor Hem."
+    ]
+  },
+  {
+    id: 'sabbat',
+    keywords: ['sabbat', 'vrijdag', 'zaterdag', 'dag', 'voorbereiding'],
+    responses: [
+      "Het was vrijdag, de dag vóór de sabbat. Die sabbat was extra belangrijk, want het was Pesach. Daarom moest alles snel gebeuren. Wij hadden maar een paar uur voordat de sabbat begon. Wat een haast, maar ook wat een eer om dit te mogen doen.",
+      "De dag vóór de sabbat! De zon ging bijna onder. We moesten opschieten. Als we te laat waren, mocht het lichaam niet meer verplaatst worden. Ik voelde de tijdsdruk, maar ook de rust: God had dit alles zo geleid."
+    ]
+  }
+];
+
+const defaultResponses = [
+  "Interessante vraag! De Bijbel vertelt niet alles. Wat ik wel weet: ik was erbij toen Jezus stierf en ik heb Hem begraven. Wat wil je nog meer weten over die dag?",
+  "Hm, dat staat niet in de Bijbel. Maar wat ik me wel herinner: het was vrijdagmiddag. De lucht werd donker. En Jezus stierf. Daarna heb ik Zijn lichaam opgehaald. Heb je nog een andere vraag?",
+  "Wat een goede vraag! Ik kan je alleen vertellen wat ik zelf heb gezien. Ik zag Jezus sterven aan het kruis. Ik voelde verdriet en liefde. Daarna begroef ik Hem samen met Nicodemus. Wat wil je nog weten?"
+];
+
+const suggestiveQuestions = [
+  "Mag ik je iets vragen? Heb jij wel eens iets moeten doen wat je heel spannend vond? Hoe voelde dat?",
+  "Wat denk je dat ik voelde toen ik bij Pilatus binnenstapte?",
+  "Zou jij je eigen graf geven aan iemand anders? Waarom wel of niet?",
+  "Wat zou jij doen als je in mijn plaats was geweest?",
+  "Wat betekent het voor jou dat Jezus echt begraven werd?",
+  "Heb je zelf wel eens iemand moeten begraven of afscheid moeten nemen? Hoe was dat?",
+  "Denk je dat ik bang was? Wat zou jij doen als je bang was maar toch iets belangrijks moest doen?",
+  "Waarom denk je dat ik, een belangrijke man, dit voor Jezus deed?"
+];
+
+const chatMessages = document.getElementById('chat-messages');
+const chatInput = document.getElementById('chat-input');
+const chatSend = document.getElementById('chat-send');
+
+function startChat() {
+  state.chat.started = true;
+  chatMessages.innerHTML = '';
+  const greeting = "Vrede zij met je! Ik ben Jozef van Arimathea. Ik was erbij toen Jezus stierf en ik heb Hem begraven in mijn eigen graf. Wat wil je mij vragen over die dag?";
+  botSay(greeting);
+}
+
+function botSay(text, callback) {
+  const div = document.createElement('div');
+  div.className = 'msg jozef';
+  div.innerHTML = '<div class="who">Jozef van Arimathea</div><span class="txt"></span>';
+  chatMessages.appendChild(div);
+  const span = div.querySelector('.txt');
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  let i = 0;
+  const interval = setInterval(() => {
+    span.textContent += text[i];
+    playTypeSound();
+    i++;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    if (i >= text.length) {
+      clearInterval(interval);
+      if (callback) callback();
+    }
+  }, 30);
+}
+
+function kidSay(text) {
+  const div = document.createElement('div');
+  div.className = 'msg kid';
+  div.innerHTML = `<div class="who">${escapeHtml(state.userName)}</div>${escapeHtml(text)}`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function matchIntent(text) {
+  const lower = text.toLowerCase();
+  let best = null, bestScore = 0;
+  for (const intent of intents) {
+    let score = 0;
+    for (const kw of intent.keywords) if (lower.includes(kw)) score++;
+    if (score > bestScore) { bestScore = score; best = intent; }
+  }
+  return best;
+}
+
+function pickUnusedResponse(responses) {
+  for (const r of responses) {
+    if (!state.chat.usedResponses.includes(r)) {
+      state.chat.usedResponses.push(r);
+      return r;
+    }
+  }
+  return null;
+}
+
+function pickDefault() {
+  const r = pickUnusedResponse(defaultResponses);
+  if (r) return r;
+  return "Ik heb je hier al veel over verteld. Wat wil je nog meer weten over de begrafenis van Jezus?";
+}
+
+function pickSuggestion() {
+  for (const s of suggestiveQuestions) {
+    if (!state.chat.usedSuggestions.includes(s)) {
+      state.chat.usedSuggestions.push(s);
+      return s;
+    }
+  }
+  return null;
+}
+
+function handleChatSend() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  ensureAudio();
+  kidSay(text);
+  chatInput.value = '';
+  state.chat.exchangeCount++;
+
+  const intent = matchIntent(text);
+  let response;
+  if (intent) {
+    response = pickUnusedResponse(intent.responses) || pickDefault();
+  } else {
+    response = pickDefault();
+  }
+
+  setTimeout(() => {
+    botSay(response, () => {
+      if (state.chat.exchangeCount % 2 === 0 && state.chat.exchangeCount <= 8) {
+        const suggestion = pickSuggestion();
+        if (suggestion) setTimeout(() => botSay(suggestion), 700);
+      }
+    });
+  }, 400);
+}
+
+chatSend.addEventListener('click', handleChatSend);
+chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleChatSend(); });
+
+/* ==================== KRANTENARTIKEL ==================== */
+const photos = [
+  { file: 'foto1.jpg', label: 'Jezus aan het kruis' },
+  { file: 'foto2.jpg', label: 'Het donker en het voorhangsel' },
+  { file: 'foto3.jpg', label: 'De soldaat met de speer' },
+  { file: 'foto4.jpg', label: 'Jozef bij Pilatus' },
+  { file: 'foto5.jpg', label: 'Nicodemus met specerijen' },
+  { file: 'foto6.jpg', label: 'Jozef en Nicodemus dragen Jezus' },
+  { file: 'foto7.jpg', label: 'Het rotsgraf met de steen' },
+  { file: 'foto8.jpg', label: 'De vrouwen bij het graf' }
+];
+
+function renderPhotoPicker() {
+  const wrap = document.getElementById('photo-picker');
+  wrap.innerHTML = '';
+  photos.forEach((p, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.dataset.file = p.file;
+    slot.dataset.label = p.label;
+    slot.innerHTML = `
+      <div class="placeholder">Foto ${i+1}<br>${escapeHtml(p.label)}</div>
+      <img src="${p.file}" alt="${escapeHtml(p.label)}" onerror="this.remove()">`;
+    slot.addEventListener('click', () => togglePhoto(slot));
+    wrap.appendChild(slot);
+  });
+  updatePhotoCount();
+}
+
+function togglePhoto(slot) {
+  const file = slot.dataset.file;
+  const idx = state.selectedPhotos.indexOf(file);
+  if (idx >= 0) {
+    state.selectedPhotos.splice(idx, 1);
+    slot.classList.remove('selected');
+  } else {
+    if (state.selectedPhotos.length >= 3) {
+      alert('Je mag maar drie foto\'s kiezen. Klik eerst op een gekozen foto om die los te maken.');
+      return;
+    }
+    state.selectedPhotos.push(file);
+    slot.classList.add('selected');
+  }
+  updatePhotoCount();
+}
+
+function updatePhotoCount() {
+  const el = document.getElementById('photo-count');
+  el.textContent = `${state.selectedPhotos.length} van 3 foto's gekozen`;
+  el.style.color = state.selectedPhotos.length === 3 ? '#6a9d85' : '#b8563a';
+}
+
+document.getElementById('update-preview').addEventListener('click', renderNewspaperPreview);
+
+function renderNewspaperPreview() {
+  const headline = document.getElementById('headline').value.trim() || 'Kop van je artikel';
+  const lead = document.getElementById('lead').value.trim() || '';
+  const bodyRaw = document.getElementById('body').value.trim();
+  const paragraphs = bodyRaw ? bodyRaw.split(/\n\s*\n/).map(p => p.trim()).filter(p => p) : [];
+
+  const preview = document.getElementById('newspaper-preview');
+  const photosHtml = state.selectedPhotos.map(file => {
+    const p = photos.find(x => x.file === file);
+    return `
+      <div class="newspaper-photo">
+        <img src="${file}" alt="${escapeHtml(p ? p.label : '')}" onerror="this.style.display='none'; this.parentNode.innerHTML='<div class=&quot;placeholder&quot; style=&quot;background:#eee;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:12px;&quot;>Foto ontbreekt</div><div class=&quot;caption&quot;>${escapeHtml(p ? p.label : '')}</div>'">
+        <div class="caption">${escapeHtml(p ? p.label : '')}</div>
+      </div>`;
+  });
+
+  let bodyHtml = '';
+  if (paragraphs.length === 0) {
+    bodyHtml = '<p><em>Nog geen tekst geschreven. Vul het artikel hierboven in en klik op “Bijwerken voorbeeld”.</em></p>';
+  } else {
+    const photoCount = photosHtml.length;
+    const positions = [];
+    if (photoCount === 1) positions.push(1);
+    if (photoCount === 2) positions.push(1, Math.max(2, Math.floor(paragraphs.length / 2) + 1));
+    if (photoCount === 3) positions.push(1, Math.max(2, Math.floor(paragraphs.length / 3) + 1), Math.max(3, Math.floor(2 * paragraphs.length / 3) + 1));
+
+    let photoIndex = 0;
+    paragraphs.forEach((p, i) => {
+      const cls = i === 0 ? 'dropcap' : '';
+      bodyHtml += `<p class="${cls}">${escapeHtml(p)}</p>`;
+      for (let k = 0; k < positions.length; k++) {
+        if (positions[k] === i + 1 && photoIndex < photosHtml.length) {
+          bodyHtml += photosHtml[photoIndex];
+          photoIndex++;
+        }
+      }
+    });
+    while (photoIndex < photosHtml.length) {
+      bodyHtml += photosHtml[photoIndex];
+      photoIndex++;
+    }
+  }
+
+  preview.innerHTML = `
+    <div class="newspaper">
+      <div class="newspaper-masthead">
+        <h1>De Bode van Jeruzalem</h1>
+        <div class="subtitle">Goede Vrijdag – 26 maart 2027</div>
+      </div>
+      <div class="newspaper-headline">${escapeHtml(headline)}</div>
+      ${lead ? `<div class="newspaper-lead">${escapeHtml(lead)}</div>` : ''}
+      <div class="newspaper-body">
+        ${bodyHtml}
+      </div>
+      <div class="newspaper-byline">Verslag door: ${escapeHtml(state.userName)}</div>
+    </div>`;
+}
+</script>
+</body>
+</html>
