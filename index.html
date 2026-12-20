@@ -128,6 +128,59 @@
   .feed-entry .a { color: #f4f1de; display: block; }
   .feed-entry .time { color: #a0a3b8; font-size: 11px; float: right; font-weight: 400; }
 
+  /* Article feed entries: oude-papier kaartjes met krantenstijl */
+  .feed-entry.article-entry {
+    background: #f4e8c8;
+    background-image:
+      radial-gradient(ellipse at 15% 25%, rgba(120, 80, 20, 0.10), transparent 40%),
+      radial-gradient(ellipse at 85% 75%, rgba(120, 80, 20, 0.08), transparent 35%),
+      linear-gradient(160deg, #f9f1d8 0%, #f0e2ba 100%);
+    padding: 14px 18px;
+    margin: 12px 0;
+    border: 2px solid #2b2b2b;
+    border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    color: #2b2b2b;
+  }
+  .feed-entry.article-entry .name {
+    color: #8b6f47;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 700;
+  }
+  .feed-entry.article-entry .time { color: #8b6f47; }
+  .feed-entry.article-entry .article-headline {
+    color: #1b1a17;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 17px;
+    font-weight: 700;
+    display: block;
+    margin: 6px 0;
+    line-height: 1.2;
+  }
+  .feed-entry.article-entry .article-lead {
+    color: #4a4d5e;
+    font-style: italic;
+    font-size: 13px;
+    display: block;
+    margin-bottom: 8px;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  .feed-entry.article-entry .article-body {
+    color: #2b2b2b;
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    display: block;
+    white-space: pre-wrap;
+    letter-spacing: 0.2px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
   /* Chat */
   .chat-wrap {
     display: flex; flex-direction: column; height: 560px;
@@ -337,12 +390,22 @@
     caret-color: #1b1a17;
   }
 
-  /* Newspaper */
+  /* Newspaper: verouderd papier met vlekken en vignet */
   .newspaper {
-    background: #fffdf7; padding: 34px 40px;
+    background-color: #f4e8c8;
+    background-image:
+      radial-gradient(ellipse at 15% 20%, rgba(120, 80, 20, 0.10), transparent 40%),
+      radial-gradient(ellipse at 85% 80%, rgba(120, 80, 20, 0.09), transparent 38%),
+      radial-gradient(ellipse at 50% 50%, rgba(60, 40, 10, 0.05), transparent 50%),
+      linear-gradient(160deg, #f9f1d8 0%, #f0e2ba 45%, #e7d3a0 100%);
+    padding: 34px 40px;
     border: 2px solid #2b2b2b;
     max-width: 960px; margin: 22px auto;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    box-shadow:
+      0 8px 24px rgba(0,0,0,0.12),
+      inset 0 0 80px rgba(139, 90, 20, 0.20);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .newspaper-masthead { text-align: center; border-bottom: 4px double #2b2b2b; padding-bottom: 12px; margin-bottom: 18px; }
   .newspaper-masthead h1 {
@@ -360,7 +423,11 @@
       0.3px 0.2px 0 rgba(27,26,23,0.30),
       -0.2px 0.3px 0 rgba(27,26,23,0.20);
   }
-  .newspaper-body p { margin: 0 0 12px; }
+  .newspaper-body p {
+    margin: 0 0 12px;
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    color: #2b2b2b;
+  }
   .newspaper-body p.dropcap::first-letter {
     font-size: 3.2em; float: left; line-height: .88; padding: 3px 8px 0 0;
     font-weight: 700; color: #2b2b2b;
@@ -560,12 +627,25 @@
       <input type="text" id="lead" placeholder="Korte samenvatting van je artikel...">
       <label for="body">Artikel</label>
       <textarea id="body" placeholder="Schrijf hier je artikel. Gebruik alinea's (één lege regel tussen alinea's). Verwerk wat je van Jozef hebt gehoord!"></textarea>
-      <button id="update-preview">Bijwerken voorbeeld →</button>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+        <button id="update-preview" style="margin-top: 0;">Bijwerken voorbeeld →</button>
+        <button id="publish-btn" style="margin-top: 0; background: #81b29a; box-shadow: 0 3px 10px rgba(129,178,154,0.35);">📰 Publiceer artikel</button>
+      </div>
     </div>
 
     <h2>3. Voorbeeldweergave van je krant</h2>
     <div id="newspaper-preview"></div>
     <button id="print-btn" onclick="window.print()" style="margin-top: 15px;">🖨 Afdrukken</button>
+
+    <h2>4. Live feed – artikelen van de klas</h2>
+    <p>Bekijk hier de artikelen die jij en je klasgenoten hebben geschreven en gepubliceerd. Klik op "Publiceer artikel" om jouw stuk in de feed te zetten.</p>
+    <div class="feed">
+      <div class="feed-title">
+        <span>📡 Live feed – artikelen van de klas</span>
+        <button class="reset-btn" onclick="resetFeed('articles')">Wis</button>
+      </div>
+      <div id="articles-feed-list"></div>
+    </div>
   </div>
 </div>
 
@@ -589,6 +669,7 @@ const BASE_PATH = 'pasen2027/feed';
 const state = {
   userName: '',
   selectedPhotos: [],
+  myArticleKey: null,
   chat: {
     usedResponses: [],
     usedSuggestions: [],
@@ -716,6 +797,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
   renderBibleQuestions();
   subscribeFeed('intro');
   subscribeFeed('bible');
+  subscribeArticleFeed();
   goTo('screen-intro');
 });
 document.getElementById('name-input').addEventListener('keydown', e => {
@@ -804,6 +886,89 @@ function resetAllFeeds() {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+
+/* ==================== ARTIKELEN LIVE FEED ==================== */
+function subscribeArticleFeed() {
+  const path = `${BASE_PATH}/articles`;
+  const listEl = document.getElementById('articles-feed-list');
+  if (!listEl) return;
+
+  db.ref(path).on('value', snapshot => {
+    listEl.innerHTML = '';
+    const entries = [];
+    snapshot.forEach(child => {
+      entries.push({ key: child.key, val: child.val() });
+    });
+    entries.sort((a, b) => (a.val.time || 0) - (b.val.time || 0));
+    if (entries.length === 0) {
+      listEl.innerHTML = '<div style="color:#a0a3b8;padding:10px;font-style:italic;">Nog geen artikelen gepubliceerd. Wees de eerste!</div>';
+      return;
+    }
+    entries.forEach(entry => renderArticleEntry(listEl, entry.key, entry.val));
+    const feedBox = listEl.closest('.feed');
+    if (feedBox) feedBox.scrollTop = feedBox.scrollHeight;
+  }, error => {
+    console.error('Firebase error:', error);
+    listEl.innerHTML = '<div style="color:#e07a5f;padding:10px;">Kon artikelenfeed niet laden. Controleer je internetverbinding.</div>';
+  });
+}
+
+function renderArticleEntry(listEl, key, val) {
+  const entry = document.createElement('div');
+  entry.className = 'feed-entry article-entry';
+  const timeStr = val.time ? new Date(val.time).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : '';
+  entry.innerHTML = `
+    <span class="time">${timeStr}</span>
+    <span class="name">Verslag door ${escapeHtml(val.name || 'Onbekend')}</span>
+    <span class="article-headline">${escapeHtml(val.headline || '')}</span>
+    ${val.lead ? `<span class="article-lead">${escapeHtml(val.lead)}</span>` : ''}
+    <span class="article-body">${escapeHtml(val.body || '')}</span>`;
+  listEl.appendChild(entry);
+}
+
+function publishArticle() {
+  const headline = document.getElementById('headline').value.trim();
+  const lead = document.getElementById('lead').value.trim();
+  const body = document.getElementById('body').value.trim();
+
+  if (!headline) {
+    alert('Vul eerst een kop (headline) in voordat je publiceert.');
+    return;
+  }
+  if (!body) {
+    alert('Schrijf eerst de tekst van je artikel.');
+    return;
+  }
+
+  const articleData = {
+    name: state.userName,
+    headline: headline,
+    lead: lead,
+    body: body,
+    time: firebase.database.ServerValue.TIMESTAMP
+  };
+
+  if (state.myArticleKey) {
+    db.ref(`${BASE_PATH}/articles/${state.myArticleKey}`).update(articleData)
+      .then(() => alert('✓ Je artikel is bijgewerkt in de live feed van de klas!'))
+      .catch(err => {
+        alert('Kon artikel niet bijwerken. Probeer het opnieuw.');
+        console.error(err);
+      });
+  } else {
+    db.ref(`${BASE_PATH}/articles`).push(articleData)
+      .then(ref => {
+        state.myArticleKey = ref.key;
+        alert('✓ Je artikel staat in de live feed van de klas!');
+      })
+      .catch(err => {
+        alert('Kon artikel niet publiceren. Probeer het opnieuw.');
+        console.error(err);
+      });
+  }
+}
+
+document.getElementById('publish-btn').addEventListener('click', publishArticle);
 
 /* ==================== INSTAPVRAGEN ==================== */
 const introQuestions = [
