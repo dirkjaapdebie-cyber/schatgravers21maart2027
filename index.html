@@ -623,6 +623,45 @@ function playShutterSound() {
   } catch(e) {}
 }
 
+function playTypewriterSound() {
+  ensureAudio();
+  if (!audioCtx) return;
+  try {
+    const now = audioCtx.currentTime + 0.02; // kleine mechanische vertraging
+    // Scherpe tik van de typemachinehamer
+    const bufSize = Math.floor(audioCtx.sampleRate * 0.03);
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 2600 + Math.random() * 900;
+    filter.Q.value = 1.6;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+    noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    noise.start(audioCtx.currentTime);
+    noise.stop(now + 0.04);
+
+    // Korte metalige ping van de mechaniek
+    const osc = audioCtx.createOscillator();
+    const og = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1400 + Math.random() * 500, now);
+    osc.frequency.exponentialRampToValueAtTime(700 + Math.random() * 250, now + 0.025);
+    og.gain.setValueAtTime(0.075, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+    osc.connect(og); og.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.035);
+  } catch(e) {}
+}
+
 /* ==================== NAVIGATIE ==================== */
 function goTo(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -981,7 +1020,6 @@ function botSay(text, callback) {
   let i = 0;
   const interval = setInterval(() => {
     span.textContent += text[i];
-    playTypeSound();
     i++;
     chatMessages.scrollTop = chatMessages.scrollHeight;
     if (i >= text.length) {
@@ -1694,6 +1732,30 @@ function renderNewspaperPreview() {
     }
   });
 }
+
+/* ==================== TYPEWRITER VOOR ARTIKEL ==================== */
+let previewDebounce = null;
+function schedulePreview() {
+  clearTimeout(previewDebounce);
+  previewDebounce = setTimeout(() => {
+    if (document.getElementById('headline').value.trim() ||
+        document.getElementById('lead').value.trim() ||
+        document.getElementById('body').value.trim()) {
+      renderNewspaperPreview();
+    }
+  }, 450);
+}
+
+['headline', 'lead', 'body'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('keydown', e => {
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') {
+      playTypewriterSound();
+    }
+  });
+  el.addEventListener('input', schedulePreview);
+});
 </script>
 </body>
 </html>
