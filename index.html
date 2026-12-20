@@ -9,6 +9,11 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 
+<!-- Oud typemachine-lettertype voor het artikel -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+
 <style>
   * { box-sizing: border-box; }
   body {
@@ -310,6 +315,27 @@
   }
   .article-form label { display: block; font-weight: 700; margin: 14px 0 6px; color: #b8563a; font-size: 14px; }
   .article-form textarea { min-height: 240px; }
+
+  /* Oud typemachine-lettertype tijdens het typen van het artikel */
+  .article-form input[type=text],
+  .article-form textarea {
+    font-family: 'Special Elite', 'Courier New', Courier, monospace;
+    background-color: #faf5e8;
+    background-image:
+      radial-gradient(circle at 14% 24%, rgba(27,26,23,0.16) 0%, transparent 7px),
+      radial-gradient(circle at 81% 46%, rgba(27,26,23,0.12) 0%, transparent 5px),
+      radial-gradient(circle at 41% 74%, rgba(27,26,23,0.14) 0%, transparent 6px),
+      radial-gradient(circle at 89% 16%, rgba(27,26,23,0.11) 0%, transparent 5px),
+      radial-gradient(circle at 6% 56%, rgba(27,26,23,0.13) 0%, transparent 6px),
+      radial-gradient(circle at 62% 88%, rgba(27,26,23,0.10) 0%, transparent 5px),
+      radial-gradient(circle at 52% 42%, rgba(27,26,23,0.08) 0%, transparent 4px);
+    background-attachment: local;
+    letter-spacing: 0.3px;
+    text-shadow:
+      0.3px 0.2px 0 rgba(27,26,23,0.30),
+      -0.2px 0.3px 0 rgba(27,26,23,0.20);
+    caret-color: #1b1a17;
+  }
 
   /* Newspaper */
   .newspaper {
