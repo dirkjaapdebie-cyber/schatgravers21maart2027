@@ -238,6 +238,9 @@
     <p>Wat is je voornaam?</p>
     <input type="text" id="name-input" placeholder="Typ je voornaam..." maxlength="30" autocomplete="off">
     <button id="start-btn">Begin</button>
+    <div style="margin-top:26px;">
+      <button onclick="resetAllFeeds()" style="background:transparent;color:#a08c5c;font-size:12px;padding:5px 12px;border:1px solid #e8d5b7;box-shadow:none;border-radius:999px;font-weight:500;">🗑 Wis alle antwoorden</button>
+    </div>
   </div>
 </div>
 
@@ -359,7 +362,7 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
-const BASE_PATH = 'pasen2027/feed';   // verander dit als je een nieuw seizoen wilt starten
+const BASE_PATH = 'pasen2027/feed';
 
 /* ==================== STATE ==================== */
 const state = {
@@ -371,10 +374,10 @@ const state = {
     exchangeCount: 0,
     started: false
   },
-  myAnswers: {}   // { intro1: true, ... } — om eigen invoer te disablen bij reload
+  myAnswers: {}
 };
 
-/* ==================== AUDIO (typende geluidjes) ==================== */
+/* ==================== AUDIO ==================== */
 let audioCtx = null;
 function ensureAudio() {
   if (!audioCtx) {
@@ -423,7 +426,7 @@ document.getElementById('name-input').addEventListener('keydown', e => {
 });
 
 /* ==================== LIVE FEED (Firebase) ==================== */
-const feedEntries = {};   // { feedName: { key: element } }
+const feedEntries = {};
 
 function subscribeFeed(feedName) {
   const path = `${BASE_PATH}/${feedName}`;
@@ -431,20 +434,16 @@ function subscribeFeed(feedName) {
   feedEntries[feedName] = {};
 
   db.ref(path).on('value', snapshot => {
-    // Herbouw de feed
     listEl.innerHTML = '';
     feedEntries[feedName] = {};
     const entries = [];
     snapshot.forEach(child => {
       entries.push({ key: child.key, val: child.val() });
     });
-    // Sorteer op tijd (FIFO)
     entries.sort((a, b) => (a.val.time || 0) - (b.val.time || 0));
     entries.forEach(entry => renderFeedEntry(listEl, feedName, entry.key, entry.val));
-    // Scroll naar beneden bij nieuwe entries
     const feedBox = listEl.closest('.feed');
     if (feedBox) feedBox.scrollTop = feedBox.scrollHeight;
-    // Markeer eigen antwoorden als ingevuld
     entries.forEach(entry => {
       if (entry.val.name === state.userName && entry.val.questionId) {
         state.myAnswers[entry.val.questionId] = true;
@@ -495,6 +494,16 @@ function resetFeed(feedName) {
   db.ref(`${BASE_PATH}/${feedName}`).remove();
 }
 
+function resetAllFeeds() {
+  if (!confirm('Weet je zeker dat je ALLE antwoorden van alle kinderen wilt wissen (zowel instap als bijbelvragen)? Dit kan niet ongedaan worden gemaakt.')) return;
+  db.ref(BASE_PATH).remove().then(() => {
+    alert('Alle antwoorden zijn gewist. De live feeds zijn nu leeg.');
+  }).catch(err => {
+    alert('Kon de database niet leegmaken. Controleer je internetverbinding.');
+    console.error(err);
+  });
+}
+
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -505,8 +514,8 @@ const introQuestions = [
   { id: 'intro2', q: 'Op welke dag werd Jezus gearresteerd?' },
   { id: 'intro3', q: 'Op welke dag werd Jezus berecht?' },
   { id: 'intro4', q: 'Op welke dag stierf Jezus?' },
-  { id: 'intro5', q: 'Op welke dag heeft Jezus de hele dag in het graf gelegen?' }
-  { id: 'intro6', q: 'Op welke dag werd Jezus levend?' }
+  { id: 'intro5', q: 'Op welke dag heeft Jezus de hele dag in het graf gelegen?' },
+  { id: 'intro6', q: 'Op welke dag werd Jezus levend?' },
   { id: 'intro7', q: 'Wie regelde de begrafenis van Jezus?' }
 ];
 
